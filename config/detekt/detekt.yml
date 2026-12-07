@@ -1,0 +1,77 @@
+# App rules on top of detekt's default configuration (buildUponDefaultConfig).
+
+config:
+  warningsAsErrors: true
+
+comments:
+  # Every Kotlin and Gradle file starts with the SPDX licence header.
+  AbsentOrWrongFileLicense:
+    active: true
+    licenseTemplate: '// SPDX-License-Identifier: AGPL-3.0-only'
+
+coroutines:
+  # Structured concurrency only.
+  GlobalCoroutineUsage:
+    active: true
+
+naming:
+  # Composable functions are named like types, as Compose requires (detekt's Compose guidance).
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+potential-bugs:
+  # No lateinit except where a framework requires it.
+  LateinitUsage:
+    active: true
+
+style:
+  # Compose previews are private and only called by the IDE.
+  UnusedPrivateFunction:
+    ignoreAnnotated: ['Preview']
+  # No TODO in committed code: implement it or open an issue.
+  ForbiddenComment:
+    comments:
+      - reason: 'Implement it or open an issue.'
+        value: 'TODO'
+      - reason: 'Implement it or open an issue.'
+        value: 'FIXME'
+  # No hardcoded color or dimension: outside the theme package, screens and components
+  # use AppTheme tokens, so they never need these imports.
+  ForbiddenImport:
+    active: true
+    excludes: ['**/io/github/healthappproject/ui/theme/**']
+    forbiddenImports:
+      - reason: 'Use a AppTheme color token.'
+        value: 'androidx.compose.ui.graphics.Color'
+      - reason: 'Use a AppDimens token.'
+        value: 'androidx.compose.ui.unit.dp'
+      - reason: 'Use a AppTheme text style.'
+        value: 'androidx.compose.ui.unit.sp'
+      - reason: 'Use a AppTheme text style.'
+        value: 'androidx.compose.ui.unit.em'
+  # No logging API at all, so health data can never reach a log.
+  ForbiddenMethodCall:
+    active: true
+    methods:
+      - reason: 'No logging API: health data must never reach a log.'
+        value: 'kotlin.io.print'
+      - reason: 'No logging API: health data must never reach a log.'
+        value: 'kotlin.io.println'
+      - reason: 'No logging API: health data must never reach a log.'
+        value: 'android.util.Log.v'
+      - reason: 'No logging API: health data must never reach a log.'
+        value: 'android.util.Log.d'
+      - reason: 'No logging API: health data must never reach a log.'
+        value: 'android.util.Log.i'
+      - reason: 'No logging API: health data must never reach a log.'
+        value: 'android.util.Log.w'
+      - reason: 'No logging API: health data must never reach a log.'
+        value: 'android.util.Log.e'
+      - reason: 'No logging API: health data must never reach a log.'
+        value: 'android.util.Log.wtf'
+      - reason: 'No logging API: health data must never reach a log.'
+        value: 'android.util.Log.println'
+      - reason: 'No logging API: health data must never reach a log.'
+        value: 'java.util.logging.Logger.getLogger'
+      - reason: 'Structured concurrency only: runBlocking is for tests and main.'
+        value: 'kotlinx.coroutines.runBlocking'

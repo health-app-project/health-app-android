@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- Version updates are reviewed together with toolchain compatibility. -->
+    <issue id="AndroidGradlePluginVersion">
+        <ignore regexp="^A newer version of " />
+    </issue>
+    <issue id="GradleDependency">
+        <ignore regexp="^A newer version of " />
+    </issue>
+    <issue id="NewerVersionAvailable">
+        <ignore regexp="^A newer version of " />
+    </issue>
+</lint>
