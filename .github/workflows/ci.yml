@@ -13,10 +13,11 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
+      - name: Install Android NDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358'
       - name: Select JDK 25
         run: echo "JAVA_HOME=$JAVA_HOME_25_X64" >> "$GITHUB_ENV"
-      - name: Install Android NDK
-        run: sdkmanager 'ndk;28.2.13676358'
       - name: Install Rust and binding tools
         working-directory: health-core
         run: |
