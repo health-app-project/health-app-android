@@ -1,0 +1,3 @@
+[submodule "health-core"]
+	path = health-core
+	url = https://github.com/health-app-project/health-core.git

@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Santé</string>
+    <string name="about_title">À propos</string>
+    <string name="about_app_version">Version de l’application %1$s</string>
+    <string name="about_core_version">Version du cœur %1$s</string>
+    <string name="about_back">Retour</string>
 </resources>

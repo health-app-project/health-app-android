@@ -1,10 +1,27 @@
 # health-app-android
 
-A minimal Android app for the personal health project. It opens to an empty screen that follows the system theme. It requires Android 9 or later.
+A personal health app for Android 9 or later. Open **About** from the home screen to see the app and Rust core versions.
 
 ## Build and check
 
-Use JDK 25 and [Android SDK Platform 37.0](https://developer.android.com/about/versions/17/setup-sdk) with Build Tools 36.0.0. Set `ANDROID_HOME` to the SDK location.
+```sh
+git clone --recurse-submodules https://github.com/health-app-project/health-app-android.git
+cd health-app-android
+```
+
+For an existing clone, run `git submodule update --init --recursive`.
+
+Use JDK 25, [Android SDK Platform 37.0](https://developer.android.com/about/versions/17/setup-sdk), Build Tools 36.0.0 and Android NDK `28.2.13676358`. Install the NDK side by side in the SDK and set `ANDROID_HOME` to the SDK location.
+
+Install [Rustup](https://rustup.rs/) and put its Cargo bin directory on `PATH`. Running Cargo in `health-core` selects the pinned Rust toolchain and installs the four Android targets.
+
+```sh
+(cd health-core && cargo --version &&
+  cargo install --locked --version 4.1.2 cargo-ndk &&
+  cargo install --locked --version 0.31.2 --features cli --bin uniffi-bindgen uniffi)
+```
+
+Gradle builds the Rust library from the submodule and generates the Kotlin bindings. Start an emulator or connect an Android device before installing the app.
 
 ```sh
 ./gradlew check

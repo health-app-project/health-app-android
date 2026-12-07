@@ -9,16 +9,22 @@ plugins {
     id("app.detekt")
 }
 
+val healthCoreAbis = listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+val appVersion = "0.1.0"
+
 android {
     namespace = "io.github.healthappproject"
     compileSdk = 37
+    ndkVersion = "28.2.13676358"
 
     defaultConfig {
         applicationId = "io.github.healthappproject"
         minSdk = 28
         targetSdk = 37
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = appVersion
+        resValue("string", "app_version", appVersion)
+        ndk.abiFilters.addAll(healthCoreAbis)
     }
 
     compileOptions {
@@ -28,11 +34,17 @@ android {
 
     buildFeatures {
         compose = true
+        resValues = true
     }
 
     lint {
         lintConfig = rootProject.file("config/lint/lint.xml")
         warningsAsErrors = true
+    }
+
+    packaging {
+        // The JNA AAR also contains legacy ABIs that the pinned NDK cannot strip.
+        jniLibs.excludes.addAll(listOf("armeabi", "mips", "mips64").map { "**/$it/libjnidispatch.so" })
     }
 
     sourceSets.named("main") {
@@ -71,6 +83,22 @@ androidComponents {
     }
 
     onVariants { variant ->
+        val core = rootProject.layout.projectDirectory.dir("health-core")
+        val buildCore = tasks.register<BuildHealthCore>("buildHealthCore") {
+            description = "Builds the Android libraries and generates the Kotlin bindings for health-core."
+            coreDirectory.set(core)
+            coreSources.from(
+                core.asFileTree.matching {
+                    include("Cargo.lock", "**/Cargo.toml", "rust-toolchain.toml", "**/src/**", "**/build.rs")
+                },
+            )
+            ndkDirectory.set(androidComponents.sdkComponents.ndkDirectory)
+            architectures.set(healthCoreAbis)
+            cargoTargetDirectory.set(layout.buildDirectory.dir("health-core/${variant.name}/cargo"))
+        }
+        requireNotNull(variant.sources.kotlin).addGeneratedSourceDirectory(buildCore, BuildHealthCore::kotlinBindings)
+        requireNotNull(variant.sources.jniLibs).addGeneratedSourceDirectory(buildCore, BuildHealthCore::nativeLibraries)
+
         val checkManifestPrivacy = tasks.register<CheckManifestPrivacy>("checkManifestPrivacy") {
             mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
         }
@@ -82,4 +110,5 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    implementation(variantOf(libs.jna) { artifactType("aar") })
 }

@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Health</string>
+    <string name="about_title">About</string>
+    <string name="about_app_version">App version %1$s</string>
+    <string name="about_core_version">Core version %1$s</string>
+    <string name="about_back">Back</string>
 </resources>
