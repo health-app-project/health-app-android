@@ -28,6 +28,8 @@ Gradle builds the Rust library from the submodule and generates the Kotlin bindi
 ./gradlew installDebug
 ```
 
+Run the Android Keystore tests on a connected emulator with `./gradlew connectedDebugAndroidTest`.
+
 After changing `design/tokens.json`, run `./gradlew generateDesignTokens` and commit the regenerated files with the tokens.
 
 ## License

@@ -23,6 +23,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = appVersion
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "app_version", appVersion)
         ndk.abiFilters.addAll(healthCoreAbis)
     }
@@ -111,4 +112,5 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
     implementation(variantOf(libs.jna) { artifactType("aar") })
+    androidTestImplementation(libs.androidx.testRunner)
 }
