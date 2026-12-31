@@ -11,7 +11,7 @@ cd health-app-android
 
 For an existing clone, run `git submodule update --init --recursive`.
 
-Use JDK 25, [Android SDK Platform 37.0](https://developer.android.com/about/versions/17/setup-sdk), Build Tools 36.0.0 and Android NDK `28.2.13676358`. Install the NDK side by side in the SDK and set `ANDROID_HOME` to the SDK location.
+Use JDK 25, [Android SDK Platform 37.0](https://developer.android.com/about/versions/17/setup-sdk), Build Tools 36.0.0 and Android NDK `28.2.13676358`. Install the NDK side by side in the SDK and set `ANDROID_HOME` to the SDK location. Use an SDK path without spaces and install Perl with its core modules and Make to build SQLCipher and OpenSSL from source.
 
 Install [Rustup](https://rustup.rs/) and put its Cargo bin directory on `PATH`. Running Cargo in `health-core` selects the pinned Rust toolchain and installs the four Android targets.
 
@@ -28,7 +28,7 @@ Gradle builds the Rust library from the submodule and generates the Kotlin bindi
 ./gradlew installDebug
 ```
 
-Run the Android Keystore tests on a connected emulator with `./gradlew connectedDebugAndroidTest`.
+Run the Android Keystore and encrypted database tests on a connected emulator with `./gradlew connectedDebugAndroidTest`.
 
 After changing `design/tokens.json`, run `./gradlew generateDesignTokens` and commit the regenerated files with the tokens.
 

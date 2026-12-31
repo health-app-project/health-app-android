@@ -13,8 +13,10 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.NoSuchFileException
 import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.BasicFileAttributes
 import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.security.ProviderException
@@ -27,7 +29,8 @@ internal class DatabaseKeyStoreException(message: String, cause: Throwable? = nu
 
 internal class DatabaseKeyStore(
     context: Context,
-    private val name: String = "database-key",
+    private val databaseFile: File,
+    private val name: String,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val appContext = context.applicationContext
@@ -46,6 +49,7 @@ internal class DatabaseKeyStore(
     private fun loadOrCreate(): ByteArray {
         val file = File(appContext.noBackupFilesDir, "$name.bin")
         val stored = readRecord(file)
+        if (stored == null) ensureDatabaseIsAbsent()
         return try {
             val wrappingKey = readWrappingKey()
             if (stored == null) {
@@ -58,6 +62,17 @@ internal class DatabaseKeyStore(
         } catch (error: ProviderException) {
             throw DatabaseKeyStoreException("Android Keystore could not protect or unlock the database key.", error)
         }
+    }
+
+    private fun ensureDatabaseIsAbsent() {
+        try {
+            Files.readAttributes(databaseFile.toPath(), BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+        } catch (_: NoSuchFileException) {
+            return
+        } catch (error: IOException) {
+            throw DatabaseKeyStoreException("Cannot check whether the local database exists.", error)
+        }
+        throw DatabaseKeyStoreException("The local database exists but its protected key is missing.")
     }
 
     private fun readWrappingKey(): SecretKey? = try {

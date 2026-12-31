@@ -95,7 +95,7 @@ class DatabaseKeyStoreTest {
         assertTrue("The stored file must remain intact", expectedFile.contentEquals(storedFile.readBytes()))
     }
 
-    private fun newStore() = DatabaseKeyStore(context, name)
+    private fun newStore() = DatabaseKeyStore(context, File(context.noBackupFilesDir, "$name.db"), name)
 
     private fun deleteWrappingKey() {
         KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry("$name-wrapping")
