@@ -6,6 +6,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.core_ffi.DailyMetric
@@ -120,6 +121,15 @@ class HealthImportTest {
         }
         assertTrue(bounded)
         assertTrue(ranges.zipWithNext().all { (left, right) -> left.second == right.first })
+    }
+
+    @Test
+    fun acceptsAnEmptyContinuationTokenFromTheStandaloneProvider() {
+        assertNull(nextPageToken(null, null))
+        assertNull(nextPageToken(null, ""))
+        assertNull(nextPageToken("first", ""))
+        assertEquals("second", nextPageToken("first", "second"))
+        assertThrows(IllegalStateException::class.java) { nextPageToken("first", "first") }
     }
 
     private suspend fun distances(source: DistanceSource) = requireNotNull(

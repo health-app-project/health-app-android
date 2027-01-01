@@ -153,10 +153,7 @@ internal class HealthConnectSource(private val client: HealthConnectClient) : Di
         do {
             val page = client.readRecords(ReadRecordsRequest(type, filter, pageToken = token))
             addAll(page.records)
-            check(
-                page.pageToken == null || page.pageToken != token,
-            ) { "Health Connect did not advance to the next page." }
-            token = page.pageToken
+            token = nextPageToken(token, page.pageToken)
         } while (token != null)
     }
 
@@ -173,4 +170,11 @@ internal class HealthConnectSource(private val client: HealthConnectClient) : Di
             ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY,
         )
     }
+}
+
+internal fun nextPageToken(previous: String?, returned: String?): String? {
+    // The standalone provider's protobuf response uses an empty string when no token is present.
+    val next = returned?.takeUnless(String::isEmpty)
+    check(next == null || next != previous) { "Health Connect did not advance to the next page." }
+    return next
 }
