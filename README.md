@@ -21,14 +21,9 @@ Install [Rustup](https://rustup.rs/) and put its Cargo bin directory on `PATH`. 
   cargo install --locked --version 0.31.2 --features cli --bin uniffi-bindgen uniffi)
 ```
 
-Gradle builds the Rust library from the submodule and generates the Kotlin bindings. Start an emulator or connect an Android device before installing the app.
+Gradle builds the Rust library and generates the Kotlin bindings. Use `./gradlew installDebug` to install the app on a connected device.
 
-```sh
-./gradlew check
-./gradlew installDebug
-```
-
-Run the Android Keystore, encrypted database, and synthetic Health Connect import tests on a connected emulator with `./gradlew connectedDebugAndroidTest`.
+`./gradlew check` runs the import and display calculation tests on the JVM. Run the Android Keystore and encrypted database tests on an emulator with `./gradlew connectedDebugAndroidTest`.
 
 ## Health Connect
 

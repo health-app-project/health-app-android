@@ -91,5 +91,6 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.androidx.healthConnect)
     implementation(variantOf(libs.jna) { artifactType("aar") })
+    testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.testRunner)
 }

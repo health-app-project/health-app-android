@@ -4,7 +4,6 @@ kotlin = "2.4.21"
 composeBom = "2026.09.00"
 activity = "1.13.0"
 healthConnect = "1.1.0"
-androidTestRunner = "1.7.0"
 detekt = "2.0.0-alpha.6"
 jna = "5.19.1"
 
@@ -19,5 +18,6 @@ compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeB
 compose-material3 = { module = "androidx.compose.material3:material3" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 androidx-healthConnect = { module = "androidx.health.connect:connect-client", version.ref = "healthConnect" }
-androidx-testRunner = { module = "androidx.test:runner", version.ref = "androidTestRunner" }
+androidx-testRunner = { module = "androidx.test:runner", version = "1.7.0" }
+junit = { module = "junit:junit", version = "4.13.2" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
