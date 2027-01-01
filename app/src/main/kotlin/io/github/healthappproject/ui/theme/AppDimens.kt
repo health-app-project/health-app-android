@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Generated from design/tokens.json by ./gradlew generateDesignTokens. Do not edit.
 
 package io.github.healthappproject.ui.theme
 
@@ -26,15 +25,6 @@ internal object AppDimens {
     /** Gap between screen sections; margin of flow screens. */
     val space6: Dp = 24.dp
 
-    /** Gap between a flow title and its content. */
-    val space8: Dp = 32.dp
-
-    /** Top margin under the status bar. */
-    val space10: Dp = 40.dp
-
-    /** Large onboarding spacing. */
-    val space12: Dp = 48.dp
-
     /** Progress bars, recovery key cells. */
     val radiusXs: Dp = 6.dp
 
@@ -53,9 +43,6 @@ internal object AppDimens {
     /** Hero card and chart cards; cut corner in radius-sm (pebble shape). */
     val radius2xl: Dp = 32.dp
 
-    /** Buttons (pill), avatar, dots. */
-    val radiusFull: Dp = 9999.dp
-
     /** Minimum touch target of any interactive element. */
     val sizeTouch: Dp = 48.dp
 
@@ -65,24 +52,12 @@ internal object AppDimens {
     /** Secondary and text button height. */
     val sizeButtonSm: Dp = 48.dp
 
-    /** Chip height (privacy indicator). */
-    val sizeChip: Dp = 32.dp
-
     /** Interface icons. */
     val sizeIcon: Dp = 24.dp
-
-    /** Icon inside a chip. */
-    val sizeIconSm: Dp = 16.dp
 
     /** Marker pebble before a topic name. */
     val sizePebble: Dp = 12.dp
 
     /** Top bar height. */
     val sizeTopbar: Dp = 64.dp
-
-    /** Bottom navigation bar height. */
-    val sizeNavbar: Dp = 80.dp
-
-    /** Progress bar thickness. */
-    val sizeProgress: Dp = 12.dp
 }

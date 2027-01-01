@@ -47,11 +47,6 @@ android {
         // The JNA AAR also contains legacy ABIs that the pinned NDK cannot strip.
         jniLibs.excludes.addAll(listOf("armeabi", "mips", "mips64").map { "**/$it/libjnidispatch.so" })
     }
-
-    sourceSets.named("main") {
-        kotlin.directories += "../design/generated/compose"
-        res.directories += "../design/generated/android-res"
-    }
 }
 
 kotlin {
@@ -60,23 +55,6 @@ kotlin {
         allWarningsAsErrors.set(true)
     }
 }
-
-val designTokens = rootProject.layout.projectDirectory.file("design/tokens.json")
-val generatedTokens = rootProject.layout.projectDirectory.dir("design/generated")
-
-tasks.register<GenerateDesignTokens>("generateDesignTokens") {
-    description = "Regenerates the Compose tokens and window colors from design/tokens.json."
-    tokensFile.set(designTokens)
-    outputDirectory.set(generatedTokens)
-}
-
-val checkDesignTokens = tasks.register<CheckDesignTokens>("checkDesignTokens") {
-    description = "Checks that the generated files match design/tokens.json."
-    tokensFile.set(designTokens)
-    generatedDirectory.set(generatedTokens)
-}
-
-tasks.named("check") { dependsOn(checkDesignTokens) }
 
 androidComponents {
     beforeVariants(selector().withBuildType("release")) { variant ->

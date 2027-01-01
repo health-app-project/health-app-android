@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Generated from design/tokens.json by ./gradlew generateDesignTokens. Do not edit.
 
 package io.github.healthappproject.ui.theme
 

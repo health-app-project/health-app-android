@@ -36,8 +36,6 @@ Grant the desired read permissions from the home screen. The app refreshes the l
 
 Distances are split using recorded outdoor and indoor cycling sessions. A ride without a cycling session and other sports remain in the non-cycling total. Both distances keep their previous values if exercise sessions cannot be read.
 
-After changing `design/tokens.json`, run `./gradlew generateDesignTokens` and commit the regenerated files with the tokens.
-
 ## License
 
 [GNU Affero General Public License v3.0](LICENSE)

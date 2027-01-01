@@ -1,5 +1,4 @@
-# Text files are stored and checked out with LF on every platform, so generated
-# files compare byte for byte and builds stay reproducible.
+# Text files use LF on every platform.
 * text=auto eol=lf
 
 # Windows scripts need CRLF.
