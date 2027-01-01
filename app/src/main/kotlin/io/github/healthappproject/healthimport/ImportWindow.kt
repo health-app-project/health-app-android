@@ -23,9 +23,15 @@ internal class ImportWindow(
     val firstMeasurementMs get() = if (fullHistory) Long.MIN_VALUE else measurementStartMs ?: start.toEpochMilli()
 }
 
-internal fun importWindow(end: Instant, zone: ZoneId, lastImportMs: Long?, historyAllowed: Boolean): ImportWindow {
+internal fun importWindow(
+    end: Instant,
+    zone: ZoneId,
+    lastImportMs: Long?,
+    historyAllowed: Boolean,
+    historyImported: Boolean,
+): ImportWindow {
     val recent = end.atZone(zone).toLocalDate().minusDays(RECENT_DAYS - 1)
-    if (historyAllowed && lastImportMs == null) {
+    if (historyAllowed && !historyImported) {
         return ImportWindow(LocalDate.MIN, end, zone, fullHistory = true)
     }
     val recentMs = recent.atStartOfDay(zone).toInstant().toEpochMilli()

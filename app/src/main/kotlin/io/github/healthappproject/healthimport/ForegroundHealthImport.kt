@@ -27,7 +27,7 @@ internal enum class HealthConnectStatus { AVAILABLE, INSTALL_OR_UPDATE, UNAVAILA
 internal data class ImportSummary(
     val status: HealthConnectStatus,
     val missingPermissions: Set<String> = emptySet(),
-    val lastImportMs: Long? = null,
+    val connected: Boolean = false,
     val failed: Boolean = false,
 )
 
@@ -50,7 +50,7 @@ internal class ForegroundHealthImport(context: Context, private val clock: Clock
         val historyPermissions = if (historyAvailable) setOf(HISTORY_PERMISSION) else emptySet()
         val requested = permissions.values.toSet() + exercisePermission + historyPermissions
         val readable = permissions.filterValues { it in granted }.keys
-        val summary = ImportSummary(status, missingPermissions = requested - granted)
+        val summary = ImportSummary(status, missingPermissions = requested - granted, connected = readable.isNotEmpty())
         val source = HealthConnectSource(client)
         val startedAt = clock.instant()
         val zone = ZoneId.systemDefault()
@@ -59,13 +59,19 @@ internal class ForegroundHealthImport(context: Context, private val clock: Clock
             var failed = false
             for (kind in readable) {
                 val imported = attemptImport {
-                    val window = importWindow(startedAt, zone, database.lastImport(kind), historyAllowed)
+                    val window = importWindow(
+                        startedAt,
+                        zone,
+                        database.lastImport(kind),
+                        historyAllowed,
+                        database.hasImportedHistory(kind),
+                    )
                     importType(database, source, kind, window, exercisePermission in granted)
                     true
                 }
                 if (imported == null) failed = true
             }
-            summary.copy(lastImportMs = database.lastImport(null), failed = failed)
+            summary.copy(failed = failed)
         }
     }
 
@@ -82,7 +88,14 @@ internal class ForegroundHealthImport(context: Context, private val clock: Clock
             ImportKind.WEIGHT, ImportKind.HEIGHT -> {
                 val values = source.measurements(kind, window)
                 currentCoroutineContext().ensureActive()
-                database.replaceMeasurements(kind, window.firstMeasurementMs, importedAt, values, importedAt)
+                database.replaceMeasurements(
+                    kind,
+                    window.firstMeasurementMs,
+                    importedAt,
+                    values,
+                    importedAt,
+                    window.fullHistory,
+                )
             }
 
             else -> {
@@ -98,6 +111,7 @@ internal class ForegroundHealthImport(context: Context, private val clock: Clock
                     window.lastDay.plusDays(1).toEpochDay(),
                     values,
                     importedAt,
+                    window.fullHistory,
                 )
             }
         }

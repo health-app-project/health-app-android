@@ -99,12 +99,28 @@ class HealthImportTest {
         val now = at(secondDay, 12)
         val older = secondDay.minusDays(45)
         val lastImportMs = at(older, 10).toEpochMilli()
-        val historical = importWindow(now, zone, lastImportMs, historyAllowed = true)
-        assertTrue(importWindow(now, zone, null, historyAllowed = true).fullHistory)
-        assertEquals(secondDay.minusDays(29), importWindow(now, zone, null, historyAllowed = false).startDay)
+        val historical = importWindow(now, zone, lastImportMs, historyAllowed = true, historyImported = true)
+        val firstImport = importWindow(now, zone, null, historyAllowed = false, historyImported = false)
+        val permissionRemoved = importWindow(now, zone, lastImportMs, historyAllowed = false, historyImported = true)
+        assertEquals(secondDay.minusDays(29), firstImport.startDay)
         assertEquals(older, historical.startDay)
         assertEquals(lastImportMs, historical.firstMeasurementMs)
-        assertEquals(secondDay.minusDays(29), importWindow(now, zone, lastImportMs, historyAllowed = false).startDay)
+        assertEquals(secondDay.minusDays(29), permissionRemoved.startDay)
+    }
+
+    @Test
+    fun usesTheFullWindowWhenHistoryIsGrantedAfterAPreviousImport() {
+        val previousImportMs = at(firstDay, 12).toEpochMilli()
+        val window = importWindow(
+            at(secondDay, 12),
+            zone,
+            previousImportMs,
+            historyAllowed = true,
+            historyImported = false,
+        )
+
+        assertTrue(window.fullHistory)
+        assertEquals(Long.MIN_VALUE, window.firstMeasurementMs)
     }
 
     @Test
