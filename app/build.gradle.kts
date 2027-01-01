@@ -111,6 +111,7 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    implementation(libs.androidx.healthConnect)
     implementation(variantOf(libs.jna) { artifactType("aar") })
     androidTestImplementation(libs.androidx.testRunner)
 }

@@ -5,4 +5,14 @@
     <string name="about_app_version">Version de l’application %1$s</string>
     <string name="about_core_version">Version du cœur %1$s</string>
     <string name="about_back">Retour</string>
+    <string name="health_connect_connect">Connecter Health Connect</string>
+    <string name="health_connect_install_or_update">Installe ou mets à jour Health Connect pour importer tes données.</string>
+    <string name="health_connect_unavailable">Health Connect est indisponible sur cet appareil.</string>
+    <string name="health_connect_last_import">Dernier import réussi : %1$s</string>
+    <string name="health_connect_importing">Import depuis Health Connect…</string>
+    <string name="health_connect_import_failed">Certaines données n’ont pas pu être importées. L’application réessaiera à sa prochaine ouverture.</string>
+    <string name="health_permissions_title">Pourquoi l’application lit Health Connect</string>
+    <string name="health_permissions_data">L’application lit les pas, les calories actives, la distance, la fréquence cardiaque, le poids et la taille pour réunir ton historique. Elle lit les séances d’exercice pour distinguer la distance à vélo des autres distances.</string>
+    <string name="health_permissions_history">Tu choisis quelles données partager. Si tu autorises l’accès à l’historique, le premier import peut inclure les données plus anciennes. Sinon, l’application lit les 30 derniers jours.</string>
+    <string name="health_permissions_storage">L’application lit ces données uniquement quand elle est ouverte. Elle n’écrit rien dans Health Connect. Tout reste chiffré sur ce téléphone et aucune donnée n’est envoyée ailleurs.</string>
 </resources>

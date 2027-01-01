@@ -28,7 +28,13 @@ Gradle builds the Rust library from the submodule and generates the Kotlin bindi
 ./gradlew installDebug
 ```
 
-Run the Android Keystore and encrypted database tests on a connected emulator with `./gradlew connectedDebugAndroidTest`.
+Run the Android Keystore, encrypted database, and synthetic Health Connect import tests on a connected emulator with `./gradlew connectedDebugAndroidTest`.
+
+## Health Connect
+
+Grant the desired read permissions from the home screen. The app refreshes the last 30 local calendar days, including today, whenever it returns to the foreground. With history permission it also imports older data on the first successful import of each type and covers missed days after a longer gap.
+
+Distances are split using recorded outdoor and indoor cycling sessions. A ride without a cycling session and other sports remain in the non-cycling total. Both distances keep their previous values if exercise sessions cannot be read.
 
 After changing `design/tokens.json`, run `./gradlew generateDesignTokens` and commit the regenerated files with the tokens.
 

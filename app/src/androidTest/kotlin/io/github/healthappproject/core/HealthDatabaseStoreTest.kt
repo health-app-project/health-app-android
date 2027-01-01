@@ -9,7 +9,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import uniffi.core_ffi.DailyMetric
+import uniffi.core_ffi.DailyValue
 import uniffi.core_ffi.HealthDatabaseException
+import uniffi.core_ffi.ImportKind
+import uniffi.core_ffi.ImportedMeasurement
 import java.io.File
 import java.security.KeyStore
 import java.util.UUID
@@ -66,6 +70,22 @@ class HealthDatabaseStoreTest {
             assertTrue(measurement.id == id)
             assertTrue(measurement.measuredAtUtcMs == MEASURED_AT)
             assertTrue(measurement.grams == WEIGHT_GRAMS)
+        }
+    }
+
+    @Test
+    fun persistsDailyValuesAndImportedMeasurementsThroughUniFfi() = runTestOnDevice {
+        val daily = DailyValue(1, DailyMetric.STEPS, 120.0)
+        val sample = ImportedMeasurement("synthetic-height", MEASURED_AT, 3600, 1.8)
+        newStore().withDatabase {
+            it.replaceDaily(ImportKind.STEPS, 0, 2, listOf(daily), MEASURED_AT)
+            it.replaceMeasurements(ImportKind.HEIGHT, 0, 100, listOf(sample), MEASURED_AT)
+        }
+
+        newStore().withDatabase {
+            assertTrue(it.readDaily(0, 2).single() == daily)
+            assertTrue(it.readHeights(0, 100).single() == sample)
+            assertTrue(it.lastImport(ImportKind.HEIGHT) == MEASURED_AT)
         }
     }
 

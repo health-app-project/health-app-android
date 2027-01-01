@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+package io.github.healthappproject.healthimport
+
+import android.content.Context
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.HealthConnectFeatures
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.HeightRecord
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.WeightRecord
+import io.github.healthappproject.core.HealthDatabaseStore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import uniffi.core_ffi.HealthDatabase
+import uniffi.core_ffi.ImportKind
+import java.time.Clock
+import java.time.ZoneId
+
+internal enum class HealthConnectStatus { AVAILABLE, INSTALL_OR_UPDATE, UNAVAILABLE }
+
+internal data class ImportSummary(
+    val status: HealthConnectStatus,
+    val missingPermissions: Set<String> = emptySet(),
+    val lastImportMs: Long? = null,
+    val failed: Boolean = false,
+)
+
+internal class ForegroundHealthImport(context: Context, private val clock: Clock = Clock.systemUTC()) {
+    private val appContext = context.applicationContext
+    private val databaseStore = HealthDatabaseStore(appContext)
+
+    suspend fun refresh(): ImportSummary {
+        val status = when (HealthConnectClient.getSdkStatus(appContext)) {
+            HealthConnectClient.SDK_AVAILABLE -> HealthConnectStatus.AVAILABLE
+            HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> HealthConnectStatus.INSTALL_OR_UPDATE
+            else -> HealthConnectStatus.UNAVAILABLE
+        }
+        if (status != HealthConnectStatus.AVAILABLE) return ImportSummary(status)
+
+        val client = HealthConnectClient.getOrCreate(appContext)
+        val granted = client.permissionController.getGrantedPermissions()
+        val historyStatus = client.features.getFeatureStatus(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY)
+        val historyAvailable = historyStatus == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
+        val historyPermissions = if (historyAvailable) setOf(HISTORY_PERMISSION) else emptySet()
+        val requested = permissions.values.toSet() + exercisePermission + historyPermissions
+        val readable = permissions.filterValues { it in granted }.keys
+        val summary = ImportSummary(status, missingPermissions = requested - granted)
+        val source = HealthConnectSource(client)
+        val startedAt = clock.instant()
+        val zone = ZoneId.systemDefault()
+        val historyAllowed = historyAvailable && HISTORY_PERMISSION in granted
+        return databaseStore.withDatabase { database ->
+            var failed = false
+            for (kind in readable) {
+                val imported = attemptImport {
+                    val window = importWindow(startedAt, zone, database.lastImport(kind), historyAllowed)
+                    importType(database, source, kind, window, exercisePermission in granted)
+                    true
+                }
+                if (imported == null) failed = true
+            }
+            summary.copy(lastImportMs = database.lastImport(null), failed = failed)
+        }
+    }
+
+    private suspend fun importType(
+        database: HealthDatabase,
+        source: HealthConnectSource,
+        kind: ImportKind,
+        window: ImportWindow,
+        exerciseAllowed: Boolean,
+    ) {
+        currentCoroutineContext().ensureActive()
+        val importedAt = window.end.toEpochMilli()
+        when (kind) {
+            ImportKind.WEIGHT, ImportKind.HEIGHT -> {
+                val values = source.measurements(kind, window)
+                currentCoroutineContext().ensureActive()
+                database.replaceMeasurements(kind, window.firstMeasurementMs, importedAt, values, importedAt)
+            }
+
+            else -> {
+                val values = if (kind == ImportKind.DISTANCE) {
+                    readDistances(source, window, exerciseAllowed) ?: return
+                } else {
+                    source.daily(kind, window)
+                }
+                currentCoroutineContext().ensureActive()
+                database.replaceDaily(
+                    kind,
+                    window.startDay.toEpochDay(),
+                    window.lastDay.plusDays(1).toEpochDay(),
+                    values,
+                    importedAt,
+                )
+            }
+        }
+    }
+
+    private companion object {
+        val permissions = mapOf(
+            ImportKind.STEPS to HealthPermission.getReadPermission(StepsRecord::class),
+            ImportKind.ACTIVE_CALORIES to HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class),
+            ImportKind.DISTANCE to HealthPermission.getReadPermission(DistanceRecord::class),
+            ImportKind.HEART_RATE to HealthPermission.getReadPermission(HeartRateRecord::class),
+            ImportKind.WEIGHT to HealthPermission.getReadPermission(WeightRecord::class),
+            ImportKind.HEIGHT to HealthPermission.getReadPermission(HeightRecord::class),
+        )
+        val exercisePermission = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
+        const val HISTORY_PERMISSION = HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY
+    }
+}
+
+// Providers and the database can fail independently for each type. Keep system cancellation intact.
+@Suppress("detekt:TooGenericExceptionCaught")
+internal suspend fun <T> attemptImport(block: suspend () -> T): T? = try {
+    block()
+} catch (error: CancellationException) {
+    throw error
+} catch (_: Exception) {
+    null
+}

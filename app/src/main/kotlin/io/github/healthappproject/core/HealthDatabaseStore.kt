@@ -18,10 +18,10 @@ internal class HealthDatabaseStore(
     private val appContext = context.applicationContext
 
     /** Opens the database off the main thread and closes the handle when [useDatabase] ends. */
-    suspend fun <T> withDatabase(useDatabase: (HealthDatabase) -> T): T = withContext(ioDispatcher) {
+    suspend fun <T> withDatabase(useDatabase: suspend (HealthDatabase) -> T): T = withContext(ioDispatcher) {
         val file = File(appContext.noBackupFilesDir, databaseName)
         val keyStore = DatabaseKeyStore(appContext, file, keyName, ioDispatcher)
         val database = keyStore.withKey { HealthDatabase.open(file.absolutePath, it) }
-        database.use(useDatabase)
+        database.use { useDatabase(it) }
     }
 }

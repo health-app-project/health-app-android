@@ -5,4 +5,14 @@
     <string name="about_app_version">App version %1$s</string>
     <string name="about_core_version">Core version %1$s</string>
     <string name="about_back">Back</string>
+    <string name="health_connect_connect">Connect Health Connect</string>
+    <string name="health_connect_install_or_update">Install or update Health Connect to import your data.</string>
+    <string name="health_connect_unavailable">Health Connect is unavailable on this device.</string>
+    <string name="health_connect_last_import">Last successful import: %1$s</string>
+    <string name="health_connect_importing">Importing from Health Connect…</string>
+    <string name="health_connect_import_failed">Some data could not be imported. The app will try again when you reopen it.</string>
+    <string name="health_permissions_title">Why this app reads Health Connect</string>
+    <string name="health_permissions_data">The app reads steps, active calories, distance, heart rate, weight, and height to keep your history in one place. It reads exercise sessions to separate cycling distance from other distance.</string>
+    <string name="health_permissions_history">You choose which data to share. If you grant history access, the first import can include older data. Otherwise, the app reads the last 30 days.</string>
+    <string name="health_permissions_storage">The app reads data only while it is open. It writes nothing to Health Connect. Everything stays encrypted on this phone and no data is sent anywhere.</string>
 </resources>
