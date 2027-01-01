@@ -106,6 +106,22 @@ class HealthImportTest {
         assertEquals(secondDay.minusDays(29), importWindow(now, zone, lastImportMs, historyAllowed = false).startDay)
     }
 
+    @Test
+    fun splitsLongHistoryIntoAdjacentMidnightAlignedRequests() {
+        val since = LocalDate.of(2000, 1, 1)
+        val end = firstDay.atTime(12, 0)
+        val ranges = dailyAggregateRanges(since, end).toList()
+
+        assertTrue(ranges.size > 1)
+        assertEquals(since.atStartOfDay(), ranges.first().first)
+        assertEquals(end, ranges.last().second)
+        val bounded = ranges.all { (start, stop) ->
+            start == start.toLocalDate().atStartOfDay() && stop <= start.plusDays(365)
+        }
+        assertTrue(bounded)
+        assertTrue(ranges.zipWithNext().all { (left, right) -> left.second == right.first })
+    }
+
     private suspend fun distances(source: DistanceSource) = requireNotNull(
         readDistances(source, window, exerciseAllowed = true),
     )

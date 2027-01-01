@@ -113,17 +113,26 @@ internal class HealthConnectSource(private val client: HealthConnectClient) : Di
         recordType: KClass<T>,
         recordStart: (T) -> Instant,
     ): List<DailyValue> {
-        val firstDay = if (window.fullHistory) earliestDay(recordType, recordStart, window.end) else window.startDay
-        val period = AggregateGroupByPeriodRequest(
-            metrics.values.toSet(),
-            TimeRangeFilter.between(firstDay.atStartOfDay(), window.endLocal),
-            Period.ofDays(1),
-        )
-        return client.aggregateGroupByPeriod(period).flatMap { day ->
-            metrics.mapNotNull { (metric, healthMetric) ->
-                numericValue(
-                    day.result[healthMetric],
-                )?.let { DailyValue(day.startTime.toLocalDate().toEpochDay(), metric, it) }
+        val firstDay = if (window.fullHistory) {
+            earliestDay(recordType, recordStart, window.end) ?: return emptyList()
+        } else {
+            window.startDay
+        }
+        val requestedMetrics = metrics.values.toSet()
+        return buildList {
+            for ((start, end) in dailyAggregateRanges(firstDay, window.endLocal)) {
+                val request = AggregateGroupByPeriodRequest(
+                    requestedMetrics,
+                    TimeRangeFilter.between(start, end),
+                    Period.ofDays(1),
+                )
+                for (day in client.aggregateGroupByPeriod(request)) {
+                    val date = day.startTime.toLocalDate().toEpochDay()
+                    val values = metrics.mapNotNull { (metric, healthMetric) ->
+                        numericValue(day.result[healthMetric])?.let { DailyValue(date, metric, it) }
+                    }
+                    addAll(values)
+                }
             }
         }
     }
@@ -132,11 +141,11 @@ internal class HealthConnectSource(private val client: HealthConnectClient) : Di
         recordType: KClass<T>,
         recordStart: (T) -> Instant,
         until: Instant,
-    ): LocalDate {
+    ): LocalDate? {
         // Anchor period buckets at midnight even when the SDK's unbounded start is not midnight.
         val first = client.readRecords(ReadRecordsRequest(recordType, TimeRangeFilter.before(until), pageSize = 1))
             .records.firstOrNull()
-        return (first?.let(recordStart) ?: Instant.EPOCH).atOffset(ZoneOffset.MIN).toLocalDate()
+        return first?.let(recordStart)?.atOffset(ZoneOffset.MIN)?.toLocalDate()
     }
 
     private suspend fun <T : Record> readPages(type: KClass<T>, filter: TimeRangeFilter): List<T> = buildList {

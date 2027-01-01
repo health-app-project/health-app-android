@@ -8,6 +8,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 private const val RECENT_DAYS = 30L
+private const val DAILY_AGGREGATE_BATCH_DAYS = 365L
 
 internal class ImportWindow(
     val startDay: LocalDate,
@@ -31,4 +32,17 @@ internal fun importWindow(end: Instant, zone: ZoneId, lastImportMs: Long?, histo
     val firstMs = if (historyAllowed && lastImportMs != null) minOf(recentMs, lastImportMs) else recentMs
     val start = Instant.ofEpochMilli(firstMs).atZone(zone).toLocalDate()
     return ImportWindow(start, end, zone, measurementStartMs = firstMs)
+}
+
+internal fun dailyAggregateRanges(
+    firstDay: LocalDate,
+    end: LocalDateTime,
+): Sequence<Pair<LocalDateTime, LocalDateTime>> = sequence {
+    var start = firstDay.atStartOfDay()
+    while (start < end) {
+        // Health Connect limits the number of daily groups in a single request.
+        val next = minOf(start.plusDays(DAILY_AGGREGATE_BATCH_DAYS), end)
+        yield(start to next)
+        start = next
+    }
 }
