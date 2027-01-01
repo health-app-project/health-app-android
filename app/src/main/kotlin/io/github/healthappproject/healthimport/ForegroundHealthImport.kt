@@ -3,6 +3,7 @@
 package io.github.healthappproject.healthimport
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.permission.HealthPermission
@@ -13,6 +14,7 @@ import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeightRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
+import io.github.healthappproject.R
 import io.github.healthappproject.core.HealthDatabaseStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -22,7 +24,18 @@ import uniffi.core_ffi.ImportKind
 import java.time.Clock
 import java.time.ZoneId
 
-internal enum class HealthConnectStatus { AVAILABLE, INSTALL_OR_UPDATE, UNAVAILABLE }
+internal enum class HealthConnectStatus(@param:StringRes val message: Int?) {
+    AVAILABLE(null),
+    INSTALL_OR_UPDATE(R.string.health_connect_install_or_update),
+    UNAVAILABLE(R.string.health_connect_unavailable),
+}
+
+internal fun healthConnectStatus(context: Context): HealthConnectStatus =
+    when (HealthConnectClient.getSdkStatus(context)) {
+        HealthConnectClient.SDK_AVAILABLE -> HealthConnectStatus.AVAILABLE
+        HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> HealthConnectStatus.INSTALL_OR_UPDATE
+        else -> HealthConnectStatus.UNAVAILABLE
+    }
 
 internal data class ImportSummary(
     val status: HealthConnectStatus,
@@ -36,11 +49,7 @@ internal class ForegroundHealthImport(context: Context, private val clock: Clock
     private val databaseStore = HealthDatabaseStore(appContext)
 
     suspend fun refresh(): ImportSummary {
-        val status = when (HealthConnectClient.getSdkStatus(appContext)) {
-            HealthConnectClient.SDK_AVAILABLE -> HealthConnectStatus.AVAILABLE
-            HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> HealthConnectStatus.INSTALL_OR_UPDATE
-            else -> HealthConnectStatus.UNAVAILABLE
-        }
+        val status = healthConnectStatus(appContext)
         if (status != HealthConnectStatus.AVAILABLE) return ImportSummary(status)
 
         val client = HealthConnectClient.getOrCreate(appContext)

@@ -24,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -36,6 +35,9 @@ import androidx.compose.ui.semantics.semantics
 import io.github.healthappproject.R
 import io.github.healthappproject.healthimport.HealthConnectStatus
 import io.github.healthappproject.healthimport.ImportSummary
+import io.github.healthappproject.ui.PageTitle
+import io.github.healthappproject.ui.health.HealthFormat
+import io.github.healthappproject.ui.health.rememberHealthFormat
 import io.github.healthappproject.ui.theme.AppDimens
 import io.github.healthappproject.ui.theme.AppShapes
 import io.github.healthappproject.ui.theme.AppTheme
@@ -43,15 +45,9 @@ import java.time.LocalDate
 import java.util.Date
 
 @Composable
-internal fun TodayScreen(
-    data: TodayData?,
-    summary: ImportSummary?,
-    importing: Boolean,
-    onConnect: (Set<String>) -> Unit,
-    onAbout: () -> Unit,
-) {
+internal fun TodayScreen(data: TodayData?, summary: ImportSummary?, importing: Boolean, actions: TodayActions) {
     val date = data?.date ?: LocalDate.now()
-    val format = TodayFormat(LocalConfiguration.current.locales[0])
+    val format = rememberHealthFormat()
     val showWelcome = data?.hasStoredData == false && summary?.connected == false
     val showCards = data?.hasStoredData == true || summary?.connected == true
 
@@ -62,35 +58,31 @@ internal fun TodayScreen(
                 .padding(horizontal = AppDimens.space5, vertical = AppDimens.space4),
             verticalArrangement = if (showWelcome) Arrangement.SpaceBetween else Arrangement.spacedBy(AppDimens.space6),
         ) {
-            TodayHeader(date, format, onAbout)
+            TodayHeader(date, format, actions.openSettings)
             when {
                 showWelcome -> WelcomeContent()
-                showCards && data != null -> TodayCards(data, format, singleColumn)
+                showCards && data != null -> TodayCards(data, format, singleColumn, actions.openHistory)
             }
-            ImportControls(summary, importing, onConnect)
+            ImportControls(summary, importing, actions.connect)
             if (showCards && data != null) TodayFooter(data, format)
         }
     }
 }
 
 @Composable
-private fun TodayHeader(date: LocalDate, format: TodayFormat, onAbout: () -> Unit) {
+private fun TodayHeader(date: LocalDate, format: HealthFormat, onSettings: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space3), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(R.string.today_title),
-                modifier = Modifier.semantics { heading() },
-                style = AppTheme.typography.titleScreen,
-            )
+            PageTitle(stringResource(R.string.today_title))
             Text(format.day(date), style = AppTheme.typography.body, color = AppTheme.colors.inkMuted)
         }
         IconButton(
-            onClick = onAbout,
+            onClick = onSettings,
             modifier = Modifier.size(AppDimens.sizeTouch).background(AppTheme.colors.surface2, CircleShape),
         ) {
             Icon(
-                painterResource(R.drawable.ic_about),
-                contentDescription = stringResource(R.string.about_title),
+                painterResource(R.drawable.ic_settings),
+                contentDescription = stringResource(R.string.settings_title),
                 modifier = Modifier.size(AppDimens.sizeIcon),
             )
         }
@@ -138,11 +130,7 @@ private fun WelcomeContent() {
 @Composable
 private fun ImportControls(summary: ImportSummary?, importing: Boolean, onConnect: (Set<String>) -> Unit) {
     val permissions = summary?.takeIf { it.status == HealthConnectStatus.AVAILABLE }?.missingPermissions.orEmpty()
-    val providerMessage = when (summary?.status) {
-        HealthConnectStatus.INSTALL_OR_UPDATE -> stringResource(R.string.health_connect_install_or_update)
-        HealthConnectStatus.UNAVAILABLE -> stringResource(R.string.health_connect_unavailable)
-        else -> null
-    }
+    val providerMessage = summary?.status?.message?.let { stringResource(it) }
     val progress = if (importing) stringResource(R.string.health_connect_importing) else null
     val failure = if (summary?.failed == true) stringResource(R.string.health_connect_import_failed) else null
     val messages = listOfNotNull(providerMessage, progress, failure)
@@ -166,7 +154,7 @@ private fun ImportControls(summary: ImportSummary?, importing: Boolean, onConnec
 }
 
 @Composable
-private fun TodayFooter(data: TodayData, format: TodayFormat) {
+private fun TodayFooter(data: TodayData, format: HealthFormat) {
     val privacy = stringResource(R.string.today_footer)
     val updated = data.lastImport?.let { lastImport ->
         val time = DateFormat.getTimeFormat(LocalContext.current).format(Date.from(lastImport.toInstant()))

@@ -38,4 +38,14 @@
     <string name="today_welcome_title">Find your data in one place</string>
     <string name="today_welcome_description">Connect Health Connect to see your steps, distances, heart rate, and weight.</string>
     <string name="today_welcome_privacy">You choose what the app can read. Nothing leaves your phone.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_manage_access">Manage access</string>
+    <string name="history_open">Show history</string>
+    <string name="history_week">Week</string>
+    <string name="history_month">Month</string>
+    <plurals name="history_mean">
+        <item quantity="one">Average over %1$s day</item>
+        <item quantity="other">Average over %1$s days</item>
+    </plurals>
 </resources>

@@ -38,4 +38,15 @@
     <string name="today_welcome_title">Retrouvez vos données au même endroit</string>
     <string name="today_welcome_description">Connectez Health Connect pour afficher vos pas, vos distances, votre cœur et votre poids.</string>
     <string name="today_welcome_privacy">Vous choisissez ce que l’application peut lire. Rien ne quitte votre téléphone.</string>
+
+    <string name="settings_title">Réglages</string>
+    <string name="settings_manage_access">Gérer les accès</string>
+    <string name="history_open">Afficher l’historique</string>
+    <string name="history_week">Semaine</string>
+    <string name="history_month">Mois</string>
+    <plurals name="history_mean">
+        <item quantity="one">Moyenne sur %1$s jour</item>
+        <item quantity="many">Moyenne sur %1$s de jours</item>
+        <item quantity="other">Moyenne sur %1$s jours</item>
+    </plurals>
 </resources>
