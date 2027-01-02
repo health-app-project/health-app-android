@@ -3,11 +3,9 @@
 package io.github.healthappproject.ui.history
 
 import io.github.healthappproject.ui.health.MetricDay
-import io.github.healthappproject.ui.health.WeightPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.Instant
 import java.time.LocalDate
 
 class HistoryStatisticsTest {
@@ -55,18 +53,18 @@ class HistoryStatisticsTest {
 
     @Test
     fun centersTheMinimumWeightSpanOnASinglePointOrEqualReadings() {
-        val sample = WeightPoint(72.5, firstDay, Instant.EPOCH)
+        val sample = 72.5
         val range = WeightRange(71.5, 73.5)
         assertEquals(range, weightRange(listOf(sample)))
-        assertEquals(range, weightRange(listOf(sample, sample.copy(instant = Instant.EPOCH.plusSeconds(900)))))
+        assertEquals(range, weightRange(listOf(sample, sample)))
     }
 
     @Test
     fun usesActualExtremesWhenTheyCoverTheMinimumSpan() {
-        val sample = WeightPoint(72.5, firstDay, Instant.EPOCH)
+        val sample = 72.5
         assertEquals(
             WeightRange(70.0, 73.0),
-            weightRange(listOf(sample, sample.copy(kilograms = 70.0), sample.copy(kilograms = 73.0))),
+            weightRange(listOf(sample, 70.0, 73.0)),
         )
         assertNull(weightRange(emptyList()))
     }

@@ -67,13 +67,15 @@ internal fun TodayCards(
 
 @Composable
 private fun HealthSnapshot.reading(metric: HealthMetric, format: HealthFormat, summary: ImportSummary?): MetricReading {
-    val value = if (metric == HealthMetric.WEIGHT) weight?.kilograms else displayedToday(metric, summary)
-    val detail = when (metric) {
-        HealthMetric.WEIGHT -> weight?.let {
-            stringResource(R.string.today_weight_detail, format.measurementDay(it.date, date))
+    val measurement = metric.measurement
+    val latest = measurement?.let(::latestMeasurement)
+    val value = latest?.record?.value ?: displayedToday(metric, summary)
+    val detail = when {
+        measurement != null -> latest?.let {
+            stringResource(measurement.measuredLabel, format.measurementDay(it.date, date))
         }
 
-        HealthMetric.HEART -> heartDetail(format)
+        metric == HealthMetric.HEART -> heartDetail(format)
 
         else -> metric.detail?.let { stringResource(it) }
     }

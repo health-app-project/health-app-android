@@ -2,6 +2,8 @@
 
 package io.github.healthappproject.ui
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,7 +37,11 @@ import io.github.healthappproject.ui.theme.AppDimens
 import io.github.healthappproject.ui.theme.AppTheme
 
 @Composable
-internal fun AppSurface(bottomBar: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
+internal fun AppSurface(
+    bottomBar: (@Composable () -> Unit)? = null,
+    snackbar: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
     val safeDrawing = WindowInsets.safeDrawing
     val contentInsets = if (bottomBar == null) {
         safeDrawing
@@ -47,14 +54,22 @@ internal fun AppSurface(bottomBar: (@Composable () -> Unit)? = null, content: @C
         contentColor = AppTheme.colors.ink,
     ) {
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(contentInsets)) { content() }
+            Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(contentInsets)) {
+                content()
+                if (snackbar != null) Box(Modifier.align(Alignment.BottomCenter)) { snackbar() }
+            }
             bottomBar?.invoke()
         }
     }
 }
 
 @Composable
-internal fun ScrollablePage(title: String, onBack: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun ScrollablePage(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    action: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AppDimens.space5),
         verticalArrangement = Arrangement.spacedBy(AppDimens.space4),
@@ -73,6 +88,7 @@ internal fun ScrollablePage(title: String, onBack: (() -> Unit)? = null, content
                 }
             }
             PageTitle(title, Modifier.weight(1f))
+            action?.invoke()
         }
         content()
     }
@@ -81,4 +97,14 @@ internal fun ScrollablePage(title: String, onBack: (() -> Unit)? = null, content
 @Composable
 internal fun PageTitle(title: String, modifier: Modifier = Modifier) {
     Text(title, modifier = modifier.semantics { heading() }, style = AppTheme.typography.titleScreen)
+}
+
+@Composable
+internal fun RoundHeaderButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(AppDimens.sizeTouch).background(AppTheme.colors.surface2, CircleShape),
+    ) {
+        Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(AppDimens.sizeIcon))
+    }
 }

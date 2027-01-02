@@ -6,6 +6,7 @@ import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
+import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -29,6 +30,13 @@ internal class HealthFormat(private val locale: Locale) {
         maximumFractionDigits = 1
     }
 
+    val decimalSeparator: Char = DecimalFormatSymbols.getInstance(locale).decimalSeparator
+
+    fun input(value: Double, unit: MetricUnit): String = NumberFormat.getNumberInstance(locale).apply {
+        isGroupingUsed = false
+        maximumFractionDigits = unit.decimalPlaces
+    }.format(unit.displayValue(value))
+
     fun day(value: LocalDate, today: LocalDate = value): String =
         measurementDay(value, today).replaceFirstChar { it.titlecase(locale) }
 
@@ -42,8 +50,8 @@ internal class HealthFormat(private val locale: Locale) {
 
     fun number(value: Double, unit: MetricUnit): String = when {
         value == 0.0 -> whole(0)
-        unit == MetricUnit.KILOMETERS || unit == MetricUnit.KILOGRAMS -> decimal(unit.displayValue(value))
-        else -> whole(value)
+        unit.decimalPlaces > 0 -> decimal(unit.displayValue(value))
+        else -> whole(unit.displayValue(value))
     }
 
     fun monthDay(value: LocalDate): String = shortDate.format(value)

@@ -40,7 +40,7 @@ class HealthDatabaseStoreTest {
         assertFalse(databaseFile.exists())
 
         newStore().withDatabase { database ->
-            assertTrue(database.readWeights(0, 100).isEmpty())
+            assertTrue(database.readMeasurements(ImportKind.WEIGHT, 0, 100, null).isEmpty())
         }
 
         assertTrue(keyFile.isFile)
@@ -54,7 +54,7 @@ class HealthDatabaseStoreTest {
         assertFalse(databaseFile.exists())
 
         newStore().withDatabase { database ->
-            assertTrue(database.readWeights(0, 100).isEmpty())
+            assertTrue(database.readMeasurements(ImportKind.WEIGHT, 0, 100, null).isEmpty())
         }
 
         assertTrue(databaseFile.length() > 0)
@@ -63,13 +63,13 @@ class HealthDatabaseStoreTest {
 
     @Test
     fun readsTheSameMeasurementFromANewStore() = runTestOnDevice {
-        val id = newStore().withDatabase { it.addWeight(MEASURED_AT, WEIGHT_GRAMS) }
+        val id = newStore().withDatabase { it.addMeasurement(ImportKind.WEIGHT, MEASURED_AT, null, WEIGHT_GRAMS) }
 
         newStore().withDatabase { database ->
-            val measurement = database.readWeights(MEASURED_AT, MEASURED_AT + 1).single()
+            val measurement = database.readMeasurements(ImportKind.WEIGHT, MEASURED_AT, MEASURED_AT + 1, null).single()
             assertTrue(measurement.id == id)
             assertTrue(measurement.measuredAtUtcMs == MEASURED_AT)
-            assertTrue(measurement.grams == WEIGHT_GRAMS)
+            assertTrue(measurement.value == WEIGHT_GRAMS)
         }
     }
 
@@ -84,7 +84,9 @@ class HealthDatabaseStoreTest {
 
         newStore().withDatabase {
             assertTrue(it.readDaily(0, 2).single() == daily)
-            assertTrue(it.readHeights(0, 100).single() == sample)
+            assertTrue(
+                it.readMeasurements(ImportKind.HEIGHT, 0, 100, null).single().healthConnectId == sample.healthConnectId,
+            )
             assertTrue(it.lastImport(ImportKind.HEIGHT) == MEASURED_AT)
             assertTrue(it.hasImportedHistory(ImportKind.HEIGHT))
             assertFalse(it.hasImportedHistory(ImportKind.STEPS))
@@ -92,8 +94,32 @@ class HealthDatabaseStoreTest {
     }
 
     @Test
+    fun updatesAndDeletesManualMeasurementsOfBothKinds() = runTestOnDevice {
+        newStore().withDatabase { database ->
+            for ((kind, value) in listOf(ImportKind.WEIGHT to WEIGHT_GRAMS, ImportKind.HEIGHT to 1.75)) {
+                val id = database.addMeasurement(kind, MEASURED_AT, -3600, value)
+                database.updateMeasurement(id, kind, MEASURED_AT + 2, 3600, value)
+                val edited = requireNotNull(database.latestMeasurement(kind))
+                assertTrue(edited.id == id && edited.zoneOffsetSeconds == 3600)
+                assertTrue(edited.measuredAtUtcMs == MEASURED_AT + 2 && edited.value == value)
+                database.deleteMeasurement(id)
+                assertTrue(database.latestMeasurement(kind) == null)
+            }
+        }
+    }
+
+    @Test
     fun keepsTheDatabaseIntactWhenTheKeyIsMissing() {
-        runTestOnDevice { newStore().withDatabase { it.addWeight(MEASURED_AT, WEIGHT_GRAMS) } }
+        runTestOnDevice {
+            newStore().withDatabase {
+                it.addMeasurement(
+                    ImportKind.WEIGHT,
+                    MEASURED_AT,
+                    null,
+                    WEIGHT_GRAMS,
+                )
+            }
+        }
         assertTrue(keyFile.delete())
         androidKeyStore().deleteEntry(wrappingAlias)
         val storedDatabase = databaseFile.readBytes()
@@ -109,7 +135,16 @@ class HealthDatabaseStoreTest {
 
     @Test
     fun keepsAnAlteredDatabaseIntactWhenOpeningFails() {
-        runTestOnDevice { newStore().withDatabase { it.addWeight(MEASURED_AT, WEIGHT_GRAMS) } }
+        runTestOnDevice {
+            newStore().withDatabase {
+                it.addMeasurement(
+                    ImportKind.WEIGHT,
+                    MEASURED_AT,
+                    null,
+                    WEIGHT_GRAMS,
+                )
+            }
+        }
         val altered = databaseFile.readBytes()
         val offset = altered.size / 2
         altered[offset] = (altered[offset].toInt() xor 1).toByte()
@@ -133,6 +168,6 @@ class HealthDatabaseStoreTest {
 
     private companion object {
         private const val MEASURED_AT = 50L
-        private const val WEIGHT_GRAMS = 72_504u
+        private const val WEIGHT_GRAMS = 72_504.0
     }
 }

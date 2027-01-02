@@ -52,4 +52,26 @@
     <string name="browse_title">Parcourir</string>
     <string name="browse_movement">Mouvement</string>
     <string name="browse_body">Corps</string>
+    <string name="measurement_add">Ajouter une mesure</string>
+    <string name="measurement_centimeters">cm</string>
+    <string name="measurement_height">Taille</string>
+    <string name="measurement_height_detail">Mesurée %1$s</string>
+    <string name="measurement_add_weight">Ajouter un poids</string>
+    <string name="measurement_add_height">Ajouter une taille</string>
+    <string name="measurement_edit_weight">Modifier ce poids</string>
+    <string name="measurement_edit_height">Modifier cette taille</string>
+    <string name="measurement_edit_entry">Modifier la mesure %1$s, %2$s, %3$s</string>
+    <string name="measurement_latest">Dernière mesure : %1$s</string>
+    <string name="measurement_limits">Saisissez une valeur entre %1$s et %2$s %3$s.</string>
+    <string name="measurement_format">Vérifiez le format du nombre.</string>
+    <string name="measurement_date">Date</string>
+    <string name="measurement_select_date">Choisir</string>
+    <string name="measurement_save">Enregistrer</string>
+    <string name="measurement_cancel">Annuler</string>
+    <string name="measurement_delete">Supprimer</string>
+    <string name="measurement_manual">Ajouté par vous</string>
+    <string name="measurement_deleted">Mesure supprimée</string>
+    <string name="measurement_undo">Annuler</string>
+    <string name="measurement_save_failed">La mesure n’a pas pu être enregistrée. Réessayez.</string>
+    <string name="measurement_delete_failed">La mesure n’a pas pu être supprimée. Réessayez.</string>
 </resources>

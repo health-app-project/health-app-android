@@ -16,6 +16,10 @@ internal object AppShapes {
     val medium: CornerBasedShape = RoundedCornerShape(AppDimens.radiusMd)
     val large: CornerBasedShape = RoundedCornerShape(AppDimens.radiusLg)
     val extraLarge: CornerBasedShape = RoundedCornerShape(AppDimens.radiusXl)
+    val measurementSheet: CornerBasedShape = RoundedCornerShape(
+        topStart = AppDimens.radiusXl,
+        topEnd = AppDimens.radiusXl,
+    )
 
     /** Marker pebble before a topic name. */
     val Pebble: Shape = pebble(AppPebbles.pebbleA)

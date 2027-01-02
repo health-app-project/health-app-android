@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import io.github.healthappproject.R
 import io.github.healthappproject.ui.health.HealthMetric
+import io.github.healthappproject.ui.health.HistoryPeriod
 import java.io.Serializable
 
 internal enum class HealthTab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
@@ -15,7 +16,11 @@ internal enum class HealthTab(@param:StringRes val label: Int, @param:DrawableRe
 
 internal sealed interface Destination : Serializable {
     data class Home(val tab: HealthTab) : Destination
-    data class History(val metric: HealthMetric, val origin: HealthTab) : Destination
+    data class History(
+        val metric: HealthMetric,
+        val origin: HealthTab,
+        val period: HistoryPeriod = HistoryPeriod.WEEK,
+    ) : Destination
     data object Settings : Destination
     data object About : Destination
 

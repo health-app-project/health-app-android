@@ -3,7 +3,6 @@
 package io.github.healthappproject.ui.history
 
 import io.github.healthappproject.ui.health.MetricDay
-import io.github.healthappproject.ui.health.WeightPoint
 import java.time.LocalDate
 
 private const val MINIMUM_WEIGHT_SPAN = 2.0
@@ -26,9 +25,9 @@ internal fun counterRows(days: List<MetricDay>): List<Pair<LocalDate, Double>> =
 
 internal data class WeightRange(val minimum: Double, val maximum: Double)
 
-internal fun weightRange(points: List<WeightPoint>): WeightRange? {
-    val lowest = points.minOfOrNull(WeightPoint::kilograms) ?: return null
-    val highest = points.maxOf(WeightPoint::kilograms)
+internal fun weightRange(points: List<Double>): WeightRange? {
+    val lowest = points.minOrNull() ?: return null
+    val highest = points.max()
     return if (highest - lowest >= MINIMUM_WEIGHT_SPAN) {
         WeightRange(lowest, highest)
     } else {

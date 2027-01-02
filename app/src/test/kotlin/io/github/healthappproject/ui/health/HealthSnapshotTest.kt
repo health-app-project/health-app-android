@@ -11,7 +11,7 @@ import org.junit.Test
 import uniffi.core_ffi.DailyMetric
 import uniffi.core_ffi.DailyValue
 import uniffi.core_ffi.ImportKind
-import uniffi.core_ffi.WeightMeasurement
+import uniffi.core_ffi.Measurement
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -35,7 +35,7 @@ class HealthSnapshotTest {
         assertEquals(0.0, data.amount(DailyMetric.CYCLING_DISTANCE))
         assertNull(data.amount(DailyMetric.ACTIVE_CALORIES))
         assertNull(data.amount(DailyMetric.HEART_RATE_AVERAGE))
-        assertNull(data.weight)
+        assertNull(data.latestMeasurement(MeasurementType.WEIGHT))
     }
 
     @Test
@@ -78,10 +78,10 @@ class HealthSnapshotTest {
     @Test
     fun displaysAnOldWeightOnTheRecordedLocalDate() {
         val time = Instant.parse("2025-01-03T23:15:00Z")
-        val sample = WeightMeasurement(1, time.toEpochMilli(), 72_400u, null, 3600)
+        val sample = Measurement(1, time.toEpochMilli(), 72_400.0, null, 3600)
         val data = snapshot(emptyList(), sample)
 
-        assertEquals(WeightPoint(72.4, LocalDate.of(2025, 1, 4), time), data.weight)
+        assertEquals(MeasurementPoint(sample, LocalDate.of(2025, 1, 4)), data.latestMeasurement(MeasurementType.WEIGHT))
     }
 
     @Test
@@ -90,10 +90,10 @@ class HealthSnapshotTest {
         val week = today.minusDays(6).atStartOfDay().toInstant(ZoneOffset.UTC)
         val samples = listOf(month, week.minusMillis(1), week, week.plusSeconds(600))
             .mapIndexed { index, instant ->
-                WeightMeasurement(
+                Measurement(
                     index.toLong(),
                     instant.toEpochMilli(),
-                    72_000u,
+                    72_000.0,
                     null,
                     null,
                 )
@@ -102,9 +102,12 @@ class HealthSnapshotTest {
 
         assertEquals(
             samples.map { Instant.ofEpochMilli(it.measuredAtUtcMs) },
-            data.weights(HistoryPeriod.MONTH).map(WeightPoint::instant),
+            data.measurements(MeasurementType.WEIGHT, HistoryPeriod.MONTH).map(MeasurementPoint::instant),
         )
-        assertEquals(listOf(week, week.plusSeconds(600)), data.weights(HistoryPeriod.WEEK).map(WeightPoint::instant))
+        assertEquals(
+            listOf(week, week.plusSeconds(600)),
+            data.measurements(MeasurementType.WEIGHT, HistoryPeriod.WEEK).map(MeasurementPoint::instant),
+        )
     }
 
     @Test
@@ -186,17 +189,39 @@ class HealthSnapshotTest {
         assertEquals(listOf(0.0, 0.0), stepValues)
         assertEquals(4500.0, data.displayedToday(HealthMetric.CYCLING, unavailable))
         assertNull(data.displayedToday(HealthMetric.HEART, null))
-        assertNull(data.weight)
+        assertNull(data.latestMeasurement(MeasurementType.WEIGHT))
+    }
+
+    @Test
+    fun listsOnlyTheThirtyNewestHeightsEvenWhenTheLatestIsOld() {
+        val current = today.atStartOfDay().toInstant(ZoneOffset.UTC)
+        val samples = List(35) { index ->
+            Measurement(index.toLong(), current.minusSeconds(86_400L * (100 - index)).toEpochMilli(), 1.78, null, null)
+        }
+        val data = HealthSnapshot(
+            today,
+            emptyList(),
+            mapOf(MeasurementType.HEIGHT to StoredMeasurements(samples.last(), samples)),
+            ZoneOffset.UTC,
+            hasStoredData = true,
+            lastImportMs = null,
+        )
+
+        assertEquals(samples.last(), data.latestMeasurement(MeasurementType.HEIGHT)?.record)
+        assertEquals(
+            samples.takeLast(30),
+            data.measurements(MeasurementType.HEIGHT, HistoryPeriod.WEEK).map { it.record },
+        )
     }
 
     private fun snapshot(
         values: List<DailyValue>,
-        weight: WeightMeasurement? = null,
-        weightRecords: List<WeightMeasurement> = emptyList(),
+        weight: Measurement? = null,
+        weightRecords: List<Measurement> = emptyList(),
     ): HealthSnapshot = HealthSnapshot(
         today,
         values,
-        StoredWeights(weight, weightRecords),
+        mapOf(MeasurementType.WEIGHT to StoredMeasurements(weight, weightRecords)),
         ZoneOffset.UTC,
         hasStoredData = values.isNotEmpty() || weight != null,
         lastImportMs = null,

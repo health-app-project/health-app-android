@@ -51,4 +51,26 @@
     <string name="browse_title">Browse</string>
     <string name="browse_movement">Movement</string>
     <string name="browse_body">Body</string>
+    <string name="measurement_add">Add a measurement</string>
+    <string name="measurement_centimeters">cm</string>
+    <string name="measurement_height">Height</string>
+    <string name="measurement_height_detail">Measured %1$s</string>
+    <string name="measurement_add_weight">Add a weight</string>
+    <string name="measurement_add_height">Add a height</string>
+    <string name="measurement_edit_weight">Edit this weight</string>
+    <string name="measurement_edit_height">Edit this height</string>
+    <string name="measurement_edit_entry">Edit %1$s, %2$s, %3$s</string>
+    <string name="measurement_latest">Last measurement: %1$s</string>
+    <string name="measurement_limits">Enter a value between %1$s and %2$s %3$s.</string>
+    <string name="measurement_format">Check the number format.</string>
+    <string name="measurement_date">Date</string>
+    <string name="measurement_select_date">Select</string>
+    <string name="measurement_save">Save</string>
+    <string name="measurement_cancel">Cancel</string>
+    <string name="measurement_delete">Delete</string>
+    <string name="measurement_manual">Added by you</string>
+    <string name="measurement_deleted">Measurement deleted</string>
+    <string name="measurement_undo">Undo</string>
+    <string name="measurement_save_failed">The measurement could not be saved. Try again.</string>
+    <string name="measurement_delete_failed">The measurement could not be deleted. Try again.</string>
 </resources>

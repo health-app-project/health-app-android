@@ -6,7 +6,7 @@ import io.github.healthappproject.core.HealthDatabaseStore
 import io.github.healthappproject.healthimport.ImportSummary
 import uniffi.core_ffi.DailyMetric
 import uniffi.core_ffi.DailyValue
-import uniffi.core_ffi.WeightMeasurement
+import uniffi.core_ffi.Measurement
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -14,14 +14,18 @@ import java.time.ZoneOffset
 
 internal data class MetricDay(val date: LocalDate, val value: Double?)
 
-internal data class WeightPoint(val kilograms: Double, val date: LocalDate, val instant: Instant)
+internal data class MeasurementPoint(val record: Measurement, val date: LocalDate) {
+    val instant: Instant get() = Instant.ofEpochMilli(record.measuredAtUtcMs)
+    val isManual: Boolean get() = record.healthConnectId == null
+    val moment: MeasurementMoment get() = MeasurementMoment(instant, record.zoneOffsetSeconds)
+}
 
-internal data class StoredWeights(val latest: WeightMeasurement?, val recent: List<WeightMeasurement>)
+internal data class StoredMeasurements(val latest: Measurement?, val recent: List<Measurement>)
 
 internal class HealthSnapshot(
     val date: LocalDate,
     dailyValues: List<DailyValue>,
-    storedWeights: StoredWeights,
+    measurements: Map<MeasurementType, StoredMeasurements>,
     val zone: ZoneId,
     val hasStoredData: Boolean,
     lastImportMs: Long?,
@@ -29,9 +33,11 @@ internal class HealthSnapshot(
     private val window = HistoryPeriod.MONTH.startDate(date).toEpochDay()..date.toEpochDay()
     private val values = dailyValues.filter { it.day in window }.groupBy(DailyValue::metric)
         .mapValues { (_, rows) -> rows.associate { it.day to it.value } }
-    private val weightHistory = storedWeights.recent.map { it.toWeightPoint(zone) }
-
-    val weight = storedWeights.latest?.toWeightPoint(zone)
+    private val latestMeasurements = measurements.mapValues { (_, rows) -> rows.latest?.toPoint(zone) }
+    private val measurementHistory = measurements.mapValues { (type, rows) ->
+        val recent = if (type.hasChart) rows.recent else rows.recent.takeLast(HistoryPeriod.MONTH.days)
+        recent.map { it.toPoint(zone) }
+    }
     val lastImport = lastImportMs?.let { Instant.ofEpochMilli(it).atZone(zone) }
 
     fun amount(metric: DailyMetric): Double? = values[metric]?.get(date.toEpochDay())
@@ -52,16 +58,20 @@ internal class HealthSnapshot(
         }
     }
 
-    fun weights(period: HistoryPeriod): List<WeightPoint> {
+    fun latestMeasurement(type: MeasurementType): MeasurementPoint? = latestMeasurements[type]
+
+    fun measurements(type: MeasurementType, period: HistoryPeriod): List<MeasurementPoint> {
+        val rows = measurementHistory[type].orEmpty()
+        if (!type.hasChart) return rows
         val start = period.startDate(date).atStartOfDay(zone).toInstant()
-        return weightHistory.filter { it.instant >= start }
+        return rows.filter { it.instant >= start }
     }
 }
 
-private fun WeightMeasurement.toWeightPoint(zone: ZoneId): WeightPoint {
+private fun Measurement.toPoint(zone: ZoneId): MeasurementPoint {
     val instant = Instant.ofEpochMilli(measuredAtUtcMs)
     val measuredZone = zoneOffsetSeconds?.let(ZoneOffset::ofTotalSeconds) ?: zone
-    return WeightPoint(grams.toDouble() / UNITS_PER_KILO, instant.atZone(measuredZone).toLocalDate(), instant)
+    return MeasurementPoint(this, instant.atZone(measuredZone).toLocalDate())
 }
 
 internal suspend fun HealthDatabaseStore.readHealthSnapshot(date: LocalDate, zone: ZoneId): HealthSnapshot =
@@ -73,7 +83,19 @@ internal suspend fun HealthDatabaseStore.readHealthSnapshot(date: LocalDate, zon
         HealthSnapshot(
             date,
             database.readDaily(start.toEpochDay(), end.toEpochDay()),
-            StoredWeights(database.latestWeight(), database.readWeights(startMs, endMs)),
+            MeasurementType.entries.associateWith { type ->
+                val recent = if (type.hasChart) {
+                    database.readMeasurements(type.kind, startMs, endMs, null)
+                } else {
+                    database.readMeasurements(
+                        type.kind,
+                        Long.MIN_VALUE,
+                        Long.MAX_VALUE,
+                        HistoryPeriod.MONTH.days.toUInt(),
+                    )
+                }
+                StoredMeasurements(database.latestMeasurement(type.kind), recent)
+            },
             zone,
             database.hasHealthData(),
             database.lastImport(null),

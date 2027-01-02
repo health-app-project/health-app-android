@@ -8,4 +8,5 @@ internal class TodayActions(
     val connect: (Set<String>) -> Unit,
     val openSettings: () -> Unit,
     val openHistory: (HealthMetric) -> Unit,
+    val addMeasurement: (HealthMetric) -> Unit,
 )

@@ -15,18 +15,20 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -36,8 +38,11 @@ import io.github.healthappproject.R
 import io.github.healthappproject.healthimport.HealthConnectStatus
 import io.github.healthappproject.healthimport.ImportSummary
 import io.github.healthappproject.ui.PageTitle
+import io.github.healthappproject.ui.RoundHeaderButton
 import io.github.healthappproject.ui.health.HealthFormat
+import io.github.healthappproject.ui.health.HealthMetric
 import io.github.healthappproject.ui.health.HealthSnapshot
+import io.github.healthappproject.ui.health.editableMetrics
 import io.github.healthappproject.ui.health.rememberHealthFormat
 import io.github.healthappproject.ui.theme.AppDimens
 import io.github.healthappproject.ui.theme.AppShapes
@@ -59,7 +64,7 @@ internal fun TodayScreen(data: HealthSnapshot?, summary: ImportSummary?, importi
                 .padding(horizontal = AppDimens.space5, vertical = AppDimens.space4),
             verticalArrangement = if (showWelcome) Arrangement.SpaceBetween else Arrangement.spacedBy(AppDimens.space6),
         ) {
-            TodayHeader(date, format, actions.openSettings)
+            TodayHeader(date, format, actions)
             when {
                 showWelcome -> WelcomeContent()
                 showCards && data != null -> TodayCards(data, format, singleColumn, summary, actions.openHistory)
@@ -71,21 +76,37 @@ internal fun TodayScreen(data: HealthSnapshot?, summary: ImportSummary?, importi
 }
 
 @Composable
-private fun TodayHeader(date: LocalDate, format: HealthFormat, onSettings: () -> Unit) {
+private fun TodayHeader(date: LocalDate, format: HealthFormat, actions: TodayActions) {
     Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space3), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
             PageTitle(stringResource(R.string.today_title))
             Text(format.day(date), style = AppTheme.typography.body, color = AppTheme.colors.inkMuted)
         }
-        IconButton(
-            onClick = onSettings,
-            modifier = Modifier.size(AppDimens.sizeTouch).background(AppTheme.colors.surface2, CircleShape),
+        AddMeasurementMenu(actions.addMeasurement)
+        RoundHeaderButton(R.drawable.ic_settings, stringResource(R.string.settings_title), actions.openSettings)
+    }
+}
+
+@Composable
+private fun AddMeasurementMenu(onAdd: (HealthMetric) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        RoundHeaderButton(R.drawable.ic_add, stringResource(R.string.measurement_add)) { expanded = true }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = AppShapes.medium,
+            containerColor = AppTheme.colors.surface,
         ) {
-            Icon(
-                painterResource(R.drawable.ic_settings),
-                contentDescription = stringResource(R.string.settings_title),
-                modifier = Modifier.size(AppDimens.sizeIcon),
-            )
+            editableMetrics.forEach { metric ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(metric.title), style = AppTheme.typography.body) },
+                    onClick = {
+                        expanded = false
+                        onAdd(metric)
+                    },
+                )
+            }
         }
     }
 }
