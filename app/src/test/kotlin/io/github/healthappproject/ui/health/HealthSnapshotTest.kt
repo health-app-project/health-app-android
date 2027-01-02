@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-package io.github.healthappproject.ui.today
+package io.github.healthappproject.ui.health
 
-import io.github.healthappproject.ui.health.HistoryPeriod
-import io.github.healthappproject.ui.health.MetricUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -14,7 +12,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-class TodayDataTest {
+class HealthSnapshotTest {
     private val today = LocalDate.of(2026, 12, 9)
 
     @Test
@@ -108,7 +106,7 @@ class TodayDataTest {
         values: List<DailyValue>,
         weight: WeightMeasurement? = null,
         weightRecords: List<WeightMeasurement> = emptyList(),
-    ): TodayData = TodayData(
+    ): HealthSnapshot = HealthSnapshot(
         today,
         values,
         StoredWeights(weight, weightRecords),

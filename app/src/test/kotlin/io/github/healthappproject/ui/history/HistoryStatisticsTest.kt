@@ -2,8 +2,8 @@
 
 package io.github.healthappproject.ui.history
 
-import io.github.healthappproject.ui.today.MetricDay
-import io.github.healthappproject.ui.today.WeightPoint
+import io.github.healthappproject.ui.health.MetricDay
+import io.github.healthappproject.ui.health.WeightPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -27,6 +27,13 @@ class HistoryStatisticsTest {
         assertNull(completedDayMean(emptyList()))
         assertNull(completedDayMean(listOf(yesterday, MetricDay(firstDay.plusDays(1), null))))
         assertNull(completedDayMean(listOf(yesterday, MetricDay(firstDay.plusDays(1), 500.0))))
+    }
+
+    @Test
+    fun showsTodayWhenOnlyTodayHasAValue() {
+        val today = MetricDay(firstDay.plusDays(1), 500.0)
+        assertEquals(CounterHeadline(500.0), counterHeadline(listOf(MetricDay(firstDay, null), today)))
+        assertNull(counterHeadline(listOf(today.copy(value = null))))
     }
 
     @Test

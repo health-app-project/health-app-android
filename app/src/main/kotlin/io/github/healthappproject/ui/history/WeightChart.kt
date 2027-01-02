@@ -16,9 +16,9 @@ import androidx.compose.ui.geometry.Offset
 import io.github.healthappproject.ui.health.HealthFormat
 import io.github.healthappproject.ui.health.HistoryDateAxis
 import io.github.healthappproject.ui.health.HistoryPeriod
+import io.github.healthappproject.ui.health.WeightPoint
 import io.github.healthappproject.ui.theme.AppDimens
 import io.github.healthappproject.ui.theme.AppTheme
-import io.github.healthappproject.ui.today.WeightPoint
 import java.time.LocalDate
 import java.time.ZoneId
 

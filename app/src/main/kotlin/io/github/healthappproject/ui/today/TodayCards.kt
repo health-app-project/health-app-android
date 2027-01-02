@@ -16,6 +16,7 @@ import io.github.healthappproject.R
 import io.github.healthappproject.ui.health.DailyBarChart
 import io.github.healthappproject.ui.health.HealthFormat
 import io.github.healthappproject.ui.health.HealthMetric
+import io.github.healthappproject.ui.health.HealthSnapshot
 import io.github.healthappproject.ui.health.HistoryPeriod
 import io.github.healthappproject.ui.health.MetricCard
 import io.github.healthappproject.ui.health.MetricHero
@@ -26,7 +27,7 @@ import uniffi.core_ffi.DailyMetric
 
 @Composable
 internal fun TodayCards(
-    data: TodayData,
+    data: HealthSnapshot,
     format: HealthFormat,
     singleColumn: Boolean,
     onHistory: (HealthMetric) -> Unit,
@@ -55,7 +56,7 @@ internal fun TodayCards(
 }
 
 @Composable
-private fun TodayData.reading(metric: HealthMetric, format: HealthFormat): MetricReading {
+private fun HealthSnapshot.reading(metric: HealthMetric, format: HealthFormat): MetricReading {
     val value = if (metric == HealthMetric.WEIGHT) weight?.kilograms else metric.dailyMetric?.let(::amount)
     val detail = when (metric) {
         HealthMetric.WEIGHT -> weight?.let {
@@ -70,7 +71,7 @@ private fun TodayData.reading(metric: HealthMetric, format: HealthFormat): Metri
 }
 
 @Composable
-private fun TodayData.heartDetail(format: HealthFormat): String? {
+private fun HealthSnapshot.heartDetail(format: HealthFormat): String? {
     val minimum = amount(DailyMetric.HEART_RATE_MIN)?.let(format::whole)
     val maximum = amount(DailyMetric.HEART_RATE_MAX)?.let(format::whole)
     if (minimum == null && maximum == null) return null
@@ -80,7 +81,7 @@ private fun TodayData.heartDetail(format: HealthFormat): String? {
 
 @Composable
 private fun MetricPair(
-    data: TodayData,
+    data: HealthSnapshot,
     format: HealthFormat,
     singleColumn: Boolean,
     onHistory: (HealthMetric) -> Unit,
@@ -102,7 +103,7 @@ private fun MetricPair(
 
 @Composable
 private fun TodayMetricCard(
-    data: TodayData,
+    data: HealthSnapshot,
     format: HealthFormat,
     metric: HealthMetric,
     modifier: Modifier,

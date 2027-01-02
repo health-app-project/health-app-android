@@ -37,6 +37,7 @@ import io.github.healthappproject.healthimport.HealthConnectStatus
 import io.github.healthappproject.healthimport.ImportSummary
 import io.github.healthappproject.ui.PageTitle
 import io.github.healthappproject.ui.health.HealthFormat
+import io.github.healthappproject.ui.health.HealthSnapshot
 import io.github.healthappproject.ui.health.rememberHealthFormat
 import io.github.healthappproject.ui.theme.AppDimens
 import io.github.healthappproject.ui.theme.AppShapes
@@ -45,7 +46,7 @@ import java.time.LocalDate
 import java.util.Date
 
 @Composable
-internal fun TodayScreen(data: TodayData?, summary: ImportSummary?, importing: Boolean, actions: TodayActions) {
+internal fun TodayScreen(data: HealthSnapshot?, summary: ImportSummary?, importing: Boolean, actions: TodayActions) {
     val date = data?.date ?: LocalDate.now()
     val format = rememberHealthFormat()
     val showWelcome = data?.hasStoredData == false && summary?.connected == false
@@ -154,7 +155,7 @@ private fun ImportControls(summary: ImportSummary?, importing: Boolean, onConnec
 }
 
 @Composable
-private fun TodayFooter(data: TodayData, format: HealthFormat) {
+private fun TodayFooter(data: HealthSnapshot, format: HealthFormat) {
     val privacy = stringResource(R.string.today_footer)
     val updated = data.lastImport?.let { lastImport ->
         val time = DateFormat.getTimeFormat(LocalContext.current).format(Date.from(lastImport.toInstant()))

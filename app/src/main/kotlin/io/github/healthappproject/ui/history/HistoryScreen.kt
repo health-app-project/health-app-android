@@ -27,17 +27,17 @@ import io.github.healthappproject.ui.ScrollablePage
 import io.github.healthappproject.ui.health.DailyBarChart
 import io.github.healthappproject.ui.health.HealthFormat
 import io.github.healthappproject.ui.health.HealthMetric
+import io.github.healthappproject.ui.health.HealthSnapshot
 import io.github.healthappproject.ui.health.HistoryPeriod
 import io.github.healthappproject.ui.health.MetricHero
 import io.github.healthappproject.ui.health.MetricReading
 import io.github.healthappproject.ui.health.rememberHealthFormat
 import io.github.healthappproject.ui.theme.AppDimens
 import io.github.healthappproject.ui.theme.AppTheme
-import io.github.healthappproject.ui.today.TodayData
 import java.time.LocalDate
 
 @Composable
-internal fun HistoryScreen(metric: HealthMetric, data: TodayData?, onBack: () -> Unit) {
+internal fun HistoryScreen(metric: HealthMetric, data: HealthSnapshot?, onBack: () -> Unit) {
     var period by rememberSaveable { mutableStateOf(HistoryPeriod.WEEK) }
     val format = rememberHealthFormat()
     ScrollablePage(stringResource(metric.title), onBack) {
@@ -62,15 +62,24 @@ private fun PeriodPicker(period: HistoryPeriod, onSelect: (HistoryPeriod) -> Uni
 }
 
 @Composable
-private fun HistoryContent(metric: HealthMetric, data: TodayData, format: HealthFormat, period: HistoryPeriod) {
+private fun HistoryContent(metric: HealthMetric, data: HealthSnapshot, format: HealthFormat, period: HistoryPeriod) {
     val days = metric.dailyMetric?.let { data.days(it, period) }.orEmpty()
     val weights = if (metric == HealthMetric.WEIGHT) data.weights(period) else emptyList()
-    val average = completedDayMean(days)
+    val headline = counterHeadline(days)
     val weight = weights.lastOrNull()
-    val value = weight?.kilograms ?: average?.value
+    val value = weight?.kilograms ?: headline?.value
+    val completedDays = headline?.completedDays
     val detail = when {
         weight != null -> stringResource(R.string.today_weight_detail, format.measurementDay(weight.date, data.date))
-        average != null -> pluralStringResource(R.plurals.history_mean, average.count, format.whole(average.count))
+
+        completedDays != null -> pluralStringResource(
+            R.plurals.history_mean,
+            completedDays,
+            format.whole(completedDays),
+        )
+
+        headline != null -> stringResource(R.string.today_title)
+
         else -> null
     }
     MetricHero(MetricReading(metric, value?.let { format.number(it, metric.unit) }, detail)) {

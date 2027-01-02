@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-package io.github.healthappproject.ui.today
+package io.github.healthappproject.ui.health
 
 import io.github.healthappproject.core.HealthDatabaseStore
-import io.github.healthappproject.ui.health.HistoryPeriod
-import io.github.healthappproject.ui.health.UNITS_PER_KILO
 import uniffi.core_ffi.DailyMetric
 import uniffi.core_ffi.DailyValue
 import uniffi.core_ffi.WeightMeasurement
@@ -19,7 +17,7 @@ internal data class WeightPoint(val kilograms: Double, val date: LocalDate, val 
 
 internal data class StoredWeights(val latest: WeightMeasurement?, val recent: List<WeightMeasurement>)
 
-internal class TodayData(
+internal class HealthSnapshot(
     val date: LocalDate,
     dailyValues: List<DailyValue>,
     storedWeights: StoredWeights,
@@ -52,13 +50,13 @@ private fun WeightMeasurement.toWeightPoint(zone: ZoneId): WeightPoint {
     return WeightPoint(grams.toDouble() / UNITS_PER_KILO, instant.atZone(measuredZone).toLocalDate(), instant)
 }
 
-internal suspend fun HealthDatabaseStore.readToday(date: LocalDate, zone: ZoneId): TodayData =
+internal suspend fun HealthDatabaseStore.readHealthSnapshot(date: LocalDate, zone: ZoneId): HealthSnapshot =
     withDatabase { database ->
         val start = HistoryPeriod.MONTH.startDate(date)
         val end = date.plusDays(1)
         val startMs = start.atStartOfDay(zone).toInstant().toEpochMilli()
         val endMs = end.atStartOfDay(zone).toInstant().toEpochMilli()
-        TodayData(
+        HealthSnapshot(
             date,
             database.readDaily(start.toEpochDay(), end.toEpochDay()),
             StoredWeights(database.latestWeight(), database.readWeights(startMs, endMs)),

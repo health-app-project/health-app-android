@@ -17,12 +17,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import io.github.healthappproject.ui.theme.AppDimens
 import io.github.healthappproject.ui.theme.AppOpacity
 import io.github.healthappproject.ui.theme.AppShapes
 import io.github.healthappproject.ui.theme.AppTheme
-import io.github.healthappproject.ui.today.MetricDay
 import java.time.LocalDate
 
 @Composable
@@ -34,57 +35,41 @@ internal fun DailyBarChart(
 ) {
     val color = AppTheme.colors.onGroup
     val peak = days.mapNotNull(MetricDay::value).maxOrNull()?.coerceAtLeast(1.0) ?: 1.0
+    val gap = if (period == HistoryPeriod.WEEK) AppDimens.space2 else AppDimens.chartBarGap
     Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement =
-            Arrangement.spacedBy(if (period == HistoryPeriod.WEEK) AppDimens.space2 else AppDimens.chartBarGap),
-        ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
             days.forEachIndexed { index, day ->
-                val isToday = index == days.lastIndex
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(AppDimens.space1),
+                Box(
+                    Modifier.weight(1f).height(AppDimens.sizeTopbar + AppDimens.space2),
+                    contentAlignment = Alignment.BottomCenter,
                 ) {
-                    Box(
-                        Modifier.fillMaxWidth().height(AppDimens.sizeTopbar + AppDimens.space2),
-                        contentAlignment = Alignment.BottomCenter,
-                    ) {
-                        val height = day.value?.let {
-                            when {
-                                it > 0 -> Modifier.fillMaxHeight((it / peak).toFloat())
-                                showRecordedZero -> Modifier.height(AppDimens.chartStroke)
-                                else -> null
-                            }
-                        }
-                        if (height != null) {
-                            Box(
-                                height.widthIn(max = AppDimens.sizeIcon).fillMaxWidth()
-                                    .background(
-                                        if (isToday) color else color.copy(alpha = AppOpacity.OPACITY_DISABLED),
-                                        AppShapes.small,
-                                    ),
-                            )
+                    val height = day.value?.let {
+                        when {
+                            it > 0 -> Modifier.fillMaxHeight((it / peak).toFloat())
+                            showRecordedZero -> Modifier.height(AppDimens.chartStroke)
+                            else -> null
                         }
                     }
-                    if (period == HistoryPeriod.WEEK) {
-                        Text(
-                            format.weekday(day.date.dayOfWeek),
-                            style = if (isToday) AppTheme.typography.labelSm else AppTheme.typography.caption,
-                            color = color,
-                            textAlign = TextAlign.Center,
+                    if (height != null) {
+                        val barColor = if (index == days.lastIndex) {
+                            color
+                        } else {
+                            color.copy(alpha = AppOpacity.OPACITY_DISABLED)
+                        }
+                        Box(
+                            height.widthIn(max = AppDimens.sizeIcon).fillMaxWidth()
+                                .background(barColor, AppShapes.small),
                         )
                     }
                 }
             }
         }
-        if (period == HistoryPeriod.MONTH) HistoryDateAxis(days.map(MetricDay::date), format, period)
+        HistoryDateAxis(days.map(MetricDay::date), format, period, barGap = gap)
     }
 }
 
 @Composable
-internal fun HistoryDateAxis(dates: List<LocalDate>, format: HealthFormat, period: HistoryPeriod) {
+internal fun HistoryDateAxis(dates: List<LocalDate>, format: HealthFormat, period: HistoryPeriod, barGap: Dp? = null) {
     val spacing = if (period == HistoryPeriod.WEEK) 1 else HistoryPeriod.WEEK.days
     val ticks = (dates.lastIndex downTo 0 step spacing).reversed().toList()
     val enlargedText = LocalDensity.current.fontScale > 1f
@@ -102,6 +87,7 @@ internal fun HistoryDateAxis(dates: List<LocalDate>, format: HealthFormat, perio
                     label,
                     color = AppTheme.colors.onGroup,
                     style = AppTheme.typography.caption,
+                    fontWeight = if (index == dates.lastIndex) FontWeight.Bold else null,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -110,9 +96,11 @@ internal fun HistoryDateAxis(dates: List<LocalDate>, format: HealthFormat, perio
         val width = constraints.maxWidth
         val labelConstraints = constraints.copy(minWidth = 0, maxWidth = width / ticks.size)
         val labels = children.map { it.measure(labelConstraints) }
+        val gap = barGap?.roundToPx() ?: 0
+        val slotWidth = (width - gap * dates.lastIndex).toFloat().coerceAtLeast(0f) / dates.size
         layout(width, labels.maxOf { it.height }) {
             labels.forEachIndexed { index, label ->
-                val center = (ticks[index] + 0.5f) * width / dates.size
+                val center = (ticks[index] + 0.5f) * slotWidth + ticks[index] * gap
                 val left = (center - label.width / 2f).toInt().coerceIn(0, width - label.width)
                 label.placeRelative(left, 0)
             }

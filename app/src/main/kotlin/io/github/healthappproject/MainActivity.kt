@@ -24,14 +24,14 @@ import io.github.healthappproject.healthimport.ImportSummary
 import io.github.healthappproject.healthimport.attemptImport
 import io.github.healthappproject.ui.AppSurface
 import io.github.healthappproject.ui.health.HealthMetric
+import io.github.healthappproject.ui.health.HealthSnapshot
+import io.github.healthappproject.ui.health.readHealthSnapshot
 import io.github.healthappproject.ui.history.HistoryScreen
 import io.github.healthappproject.ui.settings.AboutScreen
 import io.github.healthappproject.ui.settings.SettingsScreen
 import io.github.healthappproject.ui.theme.AppTheme
 import io.github.healthappproject.ui.today.TodayActions
-import io.github.healthappproject.ui.today.TodayData
 import io.github.healthappproject.ui.today.TodayScreen
-import io.github.healthappproject.ui.today.readToday
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.io.Serializable
@@ -41,7 +41,7 @@ import java.time.ZoneId
 class MainActivity : ComponentActivity() {
     private val foregroundImport by lazy { ForegroundHealthImport(this) }
     private val databaseStore by lazy { HealthDatabaseStore(this) }
-    private var today by mutableStateOf<TodayData?>(null)
+    private var today by mutableStateOf<HealthSnapshot?>(null)
     private var summary by mutableStateOf<ImportSummary?>(null)
     private var importing by mutableStateOf(false)
     private var importJob: Job? = null
@@ -78,11 +78,11 @@ class MainActivity : ComponentActivity() {
         importJob = lifecycleScope.launch {
             importing = true
             val zone = ZoneId.systemDefault()
-            val stored = attemptImport { databaseStore.readToday(LocalDate.now(zone), zone) }
+            val stored = attemptImport { databaseStore.readHealthSnapshot(LocalDate.now(zone), zone) }
             if (stored != null) today = stored
             summary = attemptImport { foregroundImport.refresh() }
                 ?: (summary ?: ImportSummary(HealthConnectStatus.AVAILABLE)).copy(failed = true)
-            val refreshed = attemptImport { databaseStore.readToday(LocalDate.now(zone), zone) }
+            val refreshed = attemptImport { databaseStore.readHealthSnapshot(LocalDate.now(zone), zone) }
             if (refreshed != null) {
                 today = refreshed
             } else {
@@ -110,7 +110,7 @@ private sealed interface Destination : Serializable {
 
 @Composable
 private fun HealthApp(
-    today: TodayData?,
+    today: HealthSnapshot?,
     summary: ImportSummary?,
     importing: Boolean,
     onConnect: (Set<String>) -> Unit,

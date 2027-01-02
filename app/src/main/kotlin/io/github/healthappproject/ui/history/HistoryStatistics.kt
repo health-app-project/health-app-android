@@ -2,17 +2,23 @@
 
 package io.github.healthappproject.ui.history
 
-import io.github.healthappproject.ui.today.MetricDay
-import io.github.healthappproject.ui.today.WeightPoint
+import io.github.healthappproject.ui.health.MetricDay
+import io.github.healthappproject.ui.health.WeightPoint
 
 private const val MINIMUM_WEIGHT_SPAN = 2.0
 
 internal data class DailyMean(val value: Double, val count: Int)
 
+internal data class CounterHeadline(val value: Double, val completedDays: Int? = null)
+
 internal fun completedDayMean(days: List<MetricDay>): DailyMean? {
     val values = days.dropLast(1).mapNotNull(MetricDay::value)
     return if (values.isEmpty()) null else DailyMean(values.average(), values.size)
 }
+
+internal fun counterHeadline(days: List<MetricDay>): CounterHeadline? =
+    completedDayMean(days)?.let { CounterHeadline(it.value, it.count) }
+        ?: days.lastOrNull()?.value?.let { CounterHeadline(it) }
 
 internal data class WeightRange(val minimum: Double, val maximum: Double)
 
