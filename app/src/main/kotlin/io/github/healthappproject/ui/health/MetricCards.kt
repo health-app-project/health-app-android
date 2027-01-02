@@ -28,6 +28,7 @@ import io.github.healthappproject.R
 import io.github.healthappproject.ui.theme.AppDimens
 import io.github.healthappproject.ui.theme.AppShapes
 import io.github.healthappproject.ui.theme.AppTheme
+import io.github.healthappproject.ui.theme.palette
 
 @Composable
 internal fun MetricHero(
@@ -100,13 +101,4 @@ private fun MetricFigure(reading: MetricReading, hero: Boolean = false) {
         },
         style = style,
     )
-}
-
-@Composable
-private fun MetricGroup.palette() = with(AppTheme.colors) {
-    when (this@palette) {
-        MetricGroup.MOVEMENT -> Triple(movementTint, movement, movementText)
-        MetricGroup.HEART -> Triple(heartTint, heart, heartText)
-        MetricGroup.BODY -> Triple(bodyTint, body, bodyText)
-    }
 }

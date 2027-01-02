@@ -37,6 +37,23 @@ class HistoryStatisticsTest {
     }
 
     @Test
+    fun keepsOnlyValuesInTheListAndIgnoresTodaysDisplayedZeroInTheMean() {
+        val cycling = MetricDay(firstDay, 2000.0)
+        val missing = MetricDay(firstDay.plusDays(1), null)
+        val recordedZero = MetricDay(firstDay.plusDays(2), 0.0)
+        val today = MetricDay(firstDay.plusDays(3), 0.0)
+        val days = listOf(cycling, missing, recordedZero, today)
+
+        assertEquals(
+            listOf(cycling.date to 2000.0, recordedZero.date to 0.0, today.date to 0.0),
+            counterRows(days),
+        )
+        assertEquals(DailyMean(1000.0, 2), completedDayMean(days))
+        assertEquals(completedDayMean(days), completedDayMean(days.dropLast(1) + today.copy(value = null)))
+        assertEquals(emptyList<Pair<LocalDate, Double>>(), counterRows(listOf(missing)))
+    }
+
+    @Test
     fun centersTheMinimumWeightSpanOnASinglePointOrEqualReadings() {
         val sample = WeightPoint(72.5, firstDay, Instant.EPOCH)
         val range = WeightRange(71.5, 73.5)

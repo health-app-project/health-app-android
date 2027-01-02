@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.healthappproject.R
+import io.github.healthappproject.healthimport.ImportSummary
 import io.github.healthappproject.ui.health.DailyBarChart
 import io.github.healthappproject.ui.health.HealthFormat
 import io.github.healthappproject.ui.health.HealthMetric
@@ -30,10 +31,12 @@ internal fun TodayCards(
     data: HealthSnapshot,
     format: HealthFormat,
     singleColumn: Boolean,
+    summary: ImportSummary?,
     onHistory: (HealthMetric) -> Unit,
 ) {
-    val steps = data.days(DailyMetric.STEPS, HistoryPeriod.WEEK)
-    val reading = data.reading(HealthMetric.STEPS, format)
+    val steps = data.days(HealthMetric.STEPS, HistoryPeriod.WEEK, summary)
+    val readings = HealthMetric.entries.associateWith { data.reading(it, format, summary) }
+    val reading = readings.getValue(HealthMetric.STEPS)
     val noData = stringResource(R.string.today_no_data)
     val days = steps.joinToString(", ") { day -> "${format.day(day.date)} ${day.value?.let(format::whole) ?: noData}" }
     val chartSummary = stringResource(R.string.today_steps_chart, days)
@@ -46,18 +49,25 @@ internal fun TodayCards(
         ) {
             DailyBarChart(steps, format, HistoryPeriod.WEEK)
         }
-        MetricPair(data, format, singleColumn, onHistory, HealthMetric.WALK_RUN, HealthMetric.CYCLING)
-        MetricPair(data, format, singleColumn, onHistory, HealthMetric.CALORIES, HealthMetric.HEART)
-        MetricCard(
-            data.reading(HealthMetric.WEIGHT, format),
-            Modifier.fillMaxWidth(),
-        ) { onHistory(HealthMetric.WEIGHT) }
+        MetricPair(
+            readings.getValue(HealthMetric.WALK_RUN),
+            readings.getValue(HealthMetric.CYCLING),
+            singleColumn,
+            onHistory,
+        )
+        MetricPair(
+            readings.getValue(HealthMetric.CALORIES),
+            readings.getValue(HealthMetric.HEART),
+            singleColumn,
+            onHistory,
+        )
+        TodayMetricCard(readings.getValue(HealthMetric.WEIGHT), Modifier.fillMaxWidth(), onHistory)
     }
 }
 
 @Composable
-private fun HealthSnapshot.reading(metric: HealthMetric, format: HealthFormat): MetricReading {
-    val value = if (metric == HealthMetric.WEIGHT) weight?.kilograms else metric.dailyMetric?.let(::amount)
+private fun HealthSnapshot.reading(metric: HealthMetric, format: HealthFormat, summary: ImportSummary?): MetricReading {
+    val value = if (metric == HealthMetric.WEIGHT) weight?.kilograms else displayedToday(metric, summary)
     val detail = when (metric) {
         HealthMetric.WEIGHT -> weight?.let {
             stringResource(R.string.today_weight_detail, format.measurementDay(it.date, date))
@@ -81,38 +91,32 @@ private fun HealthSnapshot.heartDetail(format: HealthFormat): String? {
 
 @Composable
 private fun MetricPair(
-    data: HealthSnapshot,
-    format: HealthFormat,
+    first: MetricReading,
+    second: MetricReading,
     singleColumn: Boolean,
     onHistory: (HealthMetric) -> Unit,
-    vararg metrics: HealthMetric,
 ) {
+    val readings = listOf(first, second)
     if (singleColumn) {
-        metrics.forEach { metric -> TodayMetricCard(data, format, metric, Modifier.fillMaxWidth(), onHistory) }
+        readings.forEach { TodayMetricCard(it, Modifier.fillMaxWidth(), onHistory) }
     } else {
         Row(
             modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(AppDimens.space3),
         ) {
-            metrics.forEach { metric ->
-                TodayMetricCard(data, format, metric, Modifier.weight(1f).fillMaxHeight(), onHistory)
+            readings.forEach { reading ->
+                TodayMetricCard(reading, Modifier.weight(1f).fillMaxHeight(), onHistory)
             }
         }
     }
 }
 
 @Composable
-private fun TodayMetricCard(
-    data: HealthSnapshot,
-    format: HealthFormat,
-    metric: HealthMetric,
-    modifier: Modifier,
-    onHistory: (HealthMetric) -> Unit,
-) {
-    val onOpen: (() -> Unit)? = if (metric == HealthMetric.HEART) {
-        null
+private fun TodayMetricCard(reading: MetricReading, modifier: Modifier, onHistory: (HealthMetric) -> Unit) {
+    val onOpen: (() -> Unit)? = if (reading.metric.hasHistory) {
+        { onHistory(reading.metric) }
     } else {
-        { onHistory(metric) }
+        null
     }
-    MetricCard(data.reading(metric, format), modifier, onOpen)
+    MetricCard(reading, modifier, onOpen)
 }

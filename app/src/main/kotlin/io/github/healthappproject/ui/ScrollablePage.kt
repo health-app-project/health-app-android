@@ -6,16 +6,26 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -24,31 +34,51 @@ import io.github.healthappproject.ui.theme.AppDimens
 import io.github.healthappproject.ui.theme.AppTheme
 
 @Composable
-internal fun AppSurface(content: @Composable () -> Unit) {
+internal fun AppSurface(bottomBar: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
+    val safeDrawing = WindowInsets.safeDrawing
+    val contentInsets = if (bottomBar == null) {
+        safeDrawing
+    } else {
+        safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+    }
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = AppTheme.colors.bg,
         contentColor = AppTheme.colors.ink,
     ) {
-        Box(Modifier.fillMaxSize().safeDrawingPadding()) { content() }
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(contentInsets)) { content() }
+            bottomBar?.invoke()
+        }
     }
 }
 
 @Composable
-internal fun ScrollablePage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun ScrollablePage(title: String, onBack: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AppDimens.space5),
         verticalArrangement = Arrangement.spacedBy(AppDimens.space4),
     ) {
-        Column {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.about_back)) }
-            PageTitle(title)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppDimens.space2),
+        ) {
+            if (onBack != null) {
+                IconButton(onClick = onBack, modifier = Modifier.size(AppDimens.sizeTouch)) {
+                    Icon(
+                        painterResource(R.drawable.ic_back),
+                        contentDescription = stringResource(R.string.about_back),
+                        modifier = Modifier.size(AppDimens.sizeIcon),
+                    )
+                }
+            }
+            PageTitle(title, Modifier.weight(1f))
         }
         content()
     }
 }
 
 @Composable
-internal fun PageTitle(title: String) {
-    Text(title, modifier = Modifier.semantics { heading() }, style = AppTheme.typography.titleScreen)
+internal fun PageTitle(title: String, modifier: Modifier = Modifier) {
+    Text(title, modifier = modifier.semantics { heading() }, style = AppTheme.typography.titleScreen)
 }

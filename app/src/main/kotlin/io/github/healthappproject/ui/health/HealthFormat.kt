@@ -29,7 +29,8 @@ internal class HealthFormat(private val locale: Locale) {
         maximumFractionDigits = 1
     }
 
-    fun day(value: LocalDate): String = date.format(value).replaceFirstChar { it.titlecase(locale) }
+    fun day(value: LocalDate, today: LocalDate = value): String =
+        measurementDay(value, today).replaceFirstChar { it.titlecase(locale) }
 
     fun measurementDay(value: LocalDate, today: LocalDate): String = if (value.year == today.year) {
         date.format(value)
@@ -39,8 +40,9 @@ internal class HealthFormat(private val locale: Locale) {
 
     fun weekday(value: DayOfWeek): String = value.getDisplayName(TextStyle.NARROW_STANDALONE, locale).uppercase(locale)
 
-    fun number(value: Double, unit: MetricUnit): String = when (unit) {
-        MetricUnit.KILOMETERS, MetricUnit.KILOGRAMS -> decimal(unit.displayValue(value))
+    fun number(value: Double, unit: MetricUnit): String = when {
+        value == 0.0 -> whole(0)
+        unit == MetricUnit.KILOMETERS || unit == MetricUnit.KILOGRAMS -> decimal(unit.displayValue(value))
         else -> whole(value)
     }
 

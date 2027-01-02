@@ -49,4 +49,7 @@
         <item quantity="many">Moyenne sur %1$s de jours</item>
         <item quantity="other">Moyenne sur %1$s jours</item>
     </plurals>
+    <string name="browse_title">Parcourir</string>
+    <string name="browse_movement">Mouvement</string>
+    <string name="browse_body">Corps</string>
 </resources>

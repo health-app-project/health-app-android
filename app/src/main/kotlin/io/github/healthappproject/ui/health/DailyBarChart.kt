@@ -27,12 +27,7 @@ import io.github.healthappproject.ui.theme.AppTheme
 import java.time.LocalDate
 
 @Composable
-internal fun DailyBarChart(
-    days: List<MetricDay>,
-    format: HealthFormat,
-    period: HistoryPeriod,
-    showRecordedZero: Boolean = false,
-) {
+internal fun DailyBarChart(days: List<MetricDay>, format: HealthFormat, period: HistoryPeriod) {
     val color = AppTheme.colors.onGroup
     val peak = days.mapNotNull(MetricDay::value).maxOrNull()?.coerceAtLeast(1.0) ?: 1.0
     val gap = if (period == HistoryPeriod.WEEK) AppDimens.space2 else AppDimens.chartBarGap
@@ -43,11 +38,11 @@ internal fun DailyBarChart(
                     Modifier.weight(1f).height(AppDimens.sizeTopbar + AppDimens.space2),
                     contentAlignment = Alignment.BottomCenter,
                 ) {
-                    val height = day.value?.let {
-                        when {
-                            it > 0 -> Modifier.fillMaxHeight((it / peak).toFloat())
-                            showRecordedZero -> Modifier.height(AppDimens.chartStroke)
-                            else -> null
+                    val height = day.value?.let { value ->
+                        if (value > 0) {
+                            Modifier.fillMaxHeight((value / peak).toFloat())
+                        } else {
+                            Modifier.height(AppDimens.chartStroke)
                         }
                     }
                     if (height != null) {

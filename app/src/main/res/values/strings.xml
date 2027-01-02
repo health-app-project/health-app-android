@@ -48,4 +48,7 @@
         <item quantity="one">Average over %1$s day</item>
         <item quantity="other">Average over %1$s days</item>
     </plurals>
+    <string name="browse_title">Browse</string>
+    <string name="browse_movement">Movement</string>
+    <string name="browse_body">Body</string>
 </resources>

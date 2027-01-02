@@ -42,7 +42,24 @@ internal data class ImportSummary(
     val missingPermissions: Set<String> = emptySet(),
     val connected: Boolean = false,
     val failed: Boolean = false,
-)
+) {
+    fun canRead(kind: ImportKind): Boolean = status == HealthConnectStatus.AVAILABLE &&
+        HealthReadPermissions.byKind.getValue(kind) !in missingPermissions &&
+        (kind != ImportKind.DISTANCE || HealthReadPermissions.exercisePermission !in missingPermissions)
+}
+
+internal object HealthReadPermissions {
+    val byKind = mapOf(
+        ImportKind.STEPS to HealthPermission.getReadPermission(StepsRecord::class),
+        ImportKind.ACTIVE_CALORIES to HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class),
+        ImportKind.DISTANCE to HealthPermission.getReadPermission(DistanceRecord::class),
+        ImportKind.HEART_RATE to HealthPermission.getReadPermission(HeartRateRecord::class),
+        ImportKind.WEIGHT to HealthPermission.getReadPermission(WeightRecord::class),
+        ImportKind.HEIGHT to HealthPermission.getReadPermission(HeightRecord::class),
+    )
+    val exercisePermission = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
+    const val HISTORY_PERMISSION = HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY
+}
 
 internal class ForegroundHealthImport(context: Context, private val clock: Clock = Clock.systemUTC()) {
     private val appContext = context.applicationContext
@@ -56,14 +73,15 @@ internal class ForegroundHealthImport(context: Context, private val clock: Clock
         val granted = client.permissionController.getGrantedPermissions()
         val historyStatus = client.features.getFeatureStatus(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY)
         val historyAvailable = historyStatus == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
-        val historyPermissions = if (historyAvailable) setOf(HISTORY_PERMISSION) else emptySet()
-        val requested = permissions.values.toSet() + exercisePermission + historyPermissions
-        val readable = permissions.filterValues { it in granted }.keys
+        val historyPermissions = if (historyAvailable) setOf(HealthReadPermissions.HISTORY_PERMISSION) else emptySet()
+        val requested =
+            HealthReadPermissions.byKind.values.toSet() + HealthReadPermissions.exercisePermission + historyPermissions
+        val readable = HealthReadPermissions.byKind.filterValues { it in granted }.keys
         val summary = ImportSummary(status, missingPermissions = requested - granted, connected = readable.isNotEmpty())
         val source = HealthConnectSource(client)
         val startedAt = clock.instant()
         val zone = ZoneId.systemDefault()
-        val historyAllowed = historyAvailable && HISTORY_PERMISSION in granted
+        val historyAllowed = historyAvailable && HealthReadPermissions.HISTORY_PERMISSION in granted
         return databaseStore.withDatabase { database ->
             var failed = false
             for (kind in readable) {
@@ -75,7 +93,7 @@ internal class ForegroundHealthImport(context: Context, private val clock: Clock
                         historyAllowed,
                         database.hasImportedHistory(kind),
                     )
-                    importType(database, source, kind, window, exercisePermission in granted)
+                    importType(database, source, kind, window, summary.canRead(ImportKind.DISTANCE))
                     true
                 }
                 if (imported == null) failed = true
@@ -124,19 +142,6 @@ internal class ForegroundHealthImport(context: Context, private val clock: Clock
                 )
             }
         }
-    }
-
-    private companion object {
-        val permissions = mapOf(
-            ImportKind.STEPS to HealthPermission.getReadPermission(StepsRecord::class),
-            ImportKind.ACTIVE_CALORIES to HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class),
-            ImportKind.DISTANCE to HealthPermission.getReadPermission(DistanceRecord::class),
-            ImportKind.HEART_RATE to HealthPermission.getReadPermission(HeartRateRecord::class),
-            ImportKind.WEIGHT to HealthPermission.getReadPermission(WeightRecord::class),
-            ImportKind.HEIGHT to HealthPermission.getReadPermission(HeightRecord::class),
-        )
-        val exercisePermission = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
-        const val HISTORY_PERMISSION = HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY
     }
 }
 

@@ -62,7 +62,7 @@ internal fun TodayScreen(data: HealthSnapshot?, summary: ImportSummary?, importi
             TodayHeader(date, format, actions.openSettings)
             when {
                 showWelcome -> WelcomeContent()
-                showCards && data != null -> TodayCards(data, format, singleColumn, actions.openHistory)
+                showCards && data != null -> TodayCards(data, format, singleColumn, summary, actions.openHistory)
             }
             ImportControls(summary, importing, actions.connect)
             if (showCards && data != null) TodayFooter(data, format)

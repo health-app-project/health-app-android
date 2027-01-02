@@ -3,6 +3,7 @@
 package io.github.healthappproject.ui.health
 
 import io.github.healthappproject.core.HealthDatabaseStore
+import io.github.healthappproject.healthimport.ImportSummary
 import uniffi.core_ffi.DailyMetric
 import uniffi.core_ffi.DailyValue
 import uniffi.core_ffi.WeightMeasurement
@@ -25,7 +26,8 @@ internal class HealthSnapshot(
     val hasStoredData: Boolean,
     lastImportMs: Long?,
 ) {
-    private val values = dailyValues.groupBy(DailyValue::metric)
+    private val window = HistoryPeriod.MONTH.startDate(date).toEpochDay()..date.toEpochDay()
+    private val values = dailyValues.filter { it.day in window }.groupBy(DailyValue::metric)
         .mapValues { (_, rows) -> rows.associate { it.day to it.value } }
     private val weightHistory = storedWeights.recent.map { it.toWeightPoint(zone) }
 
@@ -34,8 +36,20 @@ internal class HealthSnapshot(
 
     fun amount(metric: DailyMetric): Double? = values[metric]?.get(date.toEpochDay())
 
-    fun days(metric: DailyMetric, period: HistoryPeriod): List<MetricDay> = period.dates(date).map { day ->
-        MetricDay(day, values[metric]?.get(day.toEpochDay()))
+    fun displayedToday(metric: HealthMetric, summary: ImportSummary?): Double? {
+        val kind = metric.counterKind ?: return metric.dailyMetric?.let(::amount)
+        val days = values[metric.dailyMetric].orEmpty()
+        val value = days[date.toEpochDay()]
+        val authorized = summary?.canRead(kind) ?: true
+        return value ?: 0.0.takeIf { authorized && days.isNotEmpty() }
+    }
+
+    fun days(metric: HealthMetric, period: HistoryPeriod, summary: ImportSummary?): List<MetricDay> {
+        val recorded = values[metric.dailyMetric].orEmpty()
+        val todayValue = displayedToday(metric, summary)
+        return period.dates(date).map { day ->
+            MetricDay(day, if (day == date) todayValue else recorded[day.toEpochDay()])
+        }
     }
 
     fun weights(period: HistoryPeriod): List<WeightPoint> {

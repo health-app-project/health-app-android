@@ -5,7 +5,9 @@ package io.github.healthappproject.ui.history
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -17,12 +19,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import io.github.healthappproject.R
+import io.github.healthappproject.healthimport.ImportSummary
 import io.github.healthappproject.ui.ScrollablePage
 import io.github.healthappproject.ui.health.DailyBarChart
 import io.github.healthappproject.ui.health.HealthFormat
@@ -37,12 +41,12 @@ import io.github.healthappproject.ui.theme.AppTheme
 import java.time.LocalDate
 
 @Composable
-internal fun HistoryScreen(metric: HealthMetric, data: HealthSnapshot?, onBack: () -> Unit) {
+internal fun HistoryScreen(metric: HealthMetric, data: HealthSnapshot?, summary: ImportSummary?, onBack: () -> Unit) {
     var period by rememberSaveable { mutableStateOf(HistoryPeriod.WEEK) }
     val format = rememberHealthFormat()
     ScrollablePage(stringResource(metric.title), onBack) {
         PeriodPicker(period) { period = it }
-        if (data != null) HistoryContent(metric, data, format, period)
+        if (data != null) HistoryContent(metric, data, format, period, summary)
     }
 }
 
@@ -62,8 +66,14 @@ private fun PeriodPicker(period: HistoryPeriod, onSelect: (HistoryPeriod) -> Uni
 }
 
 @Composable
-private fun HistoryContent(metric: HealthMetric, data: HealthSnapshot, format: HealthFormat, period: HistoryPeriod) {
-    val days = metric.dailyMetric?.let { data.days(it, period) }.orEmpty()
+private fun HistoryContent(
+    metric: HealthMetric,
+    data: HealthSnapshot,
+    format: HealthFormat,
+    period: HistoryPeriod,
+    summary: ImportSummary?,
+) {
+    val days = if (metric.dailyMetric == null) emptyList() else data.days(metric, period, summary)
     val weights = if (metric == HealthMetric.WEIGHT) data.weights(period) else emptyList()
     val headline = counterHeadline(days)
     val weight = weights.lastOrNull()
@@ -88,7 +98,7 @@ private fun HistoryContent(metric: HealthMetric, data: HealthSnapshot, format: H
                 if (weights.isNotEmpty()) {
                     WeightChart(weights, format, period.dates(data.date), data.zone, period)
                 } else {
-                    DailyBarChart(days, format, period, showRecordedZero = true)
+                    DailyBarChart(days, format, period)
                 }
             }
         }
@@ -96,25 +106,35 @@ private fun HistoryContent(metric: HealthMetric, data: HealthSnapshot, format: H
     val rows = if (metric == HealthMetric.WEIGHT) {
         weights.map { it.date to it.kilograms }
     } else {
-        days.map { it.date to it.value }
+        counterRows(days)
     }
-    HistoryRows(rows.asReversed(), data.date, metric, format)
+    if (rows.isNotEmpty()) HistoryRows(rows.asReversed(), data.date, metric, format)
 }
 
 @Composable
 private fun HistoryRows(
-    rows: List<Pair<LocalDate, Double?>>,
+    rows: List<Pair<LocalDate, Double>>,
     today: LocalDate,
     metric: HealthMetric,
     format: HealthFormat,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
-        rows.forEach { (date, value) ->
-            HorizontalDivider(color = AppTheme.colors.line)
-            val reading = MetricReading(metric, value?.let { format.number(it, metric.unit) })
-            Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-                Text(format.measurementDay(date, today), style = AppTheme.typography.label)
-                Text(reading.valueWithUnit(), color = AppTheme.colors.inkMuted)
+        rows.forEachIndexed { index, (date, value) ->
+            if (index > 0) HorizontalDivider(color = AppTheme.colors.line)
+            val reading = MetricReading(metric, format.number(value, metric.unit))
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(vertical = AppDimens.space2)
+                    .semantics(mergeDescendants = true) {},
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(AppDimens.space1),
+                maxItemsInEachRow = if (LocalDensity.current.fontScale > 1f) 1 else Int.MAX_VALUE,
+            ) {
+                Text(
+                    format.day(date, today),
+                    Modifier.padding(end = AppDimens.space2),
+                    style = AppTheme.typography.bodySm,
+                )
+                Text(reading.valueWithUnit(), style = AppTheme.typography.label)
             }
         }
     }

@@ -64,4 +64,5 @@ internal object AppDimens {
     val chartBarGap: Dp = 2.dp
     val chartStroke: Dp = 2.dp
     val weightChartHeight: Dp = 144.dp
+    val browseMarker: Dp = 20.dp
 }

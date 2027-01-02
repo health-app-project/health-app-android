@@ -3,6 +3,11 @@
 package io.github.healthappproject
 
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -14,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -23,6 +29,10 @@ import io.github.healthappproject.healthimport.HealthConnectStatus
 import io.github.healthappproject.healthimport.ImportSummary
 import io.github.healthappproject.healthimport.attemptImport
 import io.github.healthappproject.ui.AppSurface
+import io.github.healthappproject.ui.Destination
+import io.github.healthappproject.ui.HealthNavigationBar
+import io.github.healthappproject.ui.HealthTab
+import io.github.healthappproject.ui.browse.BrowseScreen
 import io.github.healthappproject.ui.health.HealthMetric
 import io.github.healthappproject.ui.health.HealthSnapshot
 import io.github.healthappproject.ui.health.readHealthSnapshot
@@ -34,17 +44,26 @@ import io.github.healthappproject.ui.today.TodayActions
 import io.github.healthappproject.ui.today.TodayScreen
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import java.io.Serializable
 import java.time.LocalDate
 import java.time.ZoneId
 
 class MainActivity : ComponentActivity() {
     private val foregroundImport by lazy { ForegroundHealthImport(this) }
     private val databaseStore by lazy { HealthDatabaseStore(this) }
-    private var today by mutableStateOf<HealthSnapshot?>(null)
+    private var snapshot by mutableStateOf<HealthSnapshot?>(null)
     private var summary by mutableStateOf<ImportSummary?>(null)
     private var importing by mutableStateOf(false)
     private var importJob: Job? = null
+    private val dateChanges = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val zone = ZoneId.systemDefault()
+            if (snapshot?.date != LocalDate.now(zone) || snapshot?.zone != zone) {
+                importJob?.cancel()
+                refreshImport()
+            }
+        }
+    }
+
     private val permissionRequest = registerForActivityResult(
         PermissionController.createRequestPermissionResultContract(),
     ) {
@@ -54,19 +73,26 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
         setContent {
             AppTheme {
-                HealthApp(today, summary, importing, onConnect = ::requestHealthPermissions)
+                HealthApp(snapshot, summary, importing, onConnect = ::requestHealthPermissions)
             }
         }
     }
 
     override fun onResume() {
         super.onResume()
+        val filter = IntentFilter(Intent.ACTION_DATE_CHANGED).apply {
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        ContextCompat.registerReceiver(this, dateChanges, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         refreshImport()
     }
 
     override fun onPause() {
+        unregisterReceiver(dateChanges)
         importJob?.cancel()
         importJob = null
         importing = false
@@ -79,12 +105,12 @@ class MainActivity : ComponentActivity() {
             importing = true
             val zone = ZoneId.systemDefault()
             val stored = attemptImport { databaseStore.readHealthSnapshot(LocalDate.now(zone), zone) }
-            if (stored != null) today = stored
+            if (stored != null) snapshot = stored
             summary = attemptImport { foregroundImport.refresh() }
                 ?: (summary ?: ImportSummary(HealthConnectStatus.AVAILABLE)).copy(failed = true)
             val refreshed = attemptImport { databaseStore.readHealthSnapshot(LocalDate.now(zone), zone) }
             if (refreshed != null) {
-                today = refreshed
+                snapshot = refreshed
             } else {
                 summary = summary?.copy(failed = true)
             }
@@ -101,47 +127,43 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private sealed interface Destination : Serializable {
-    data object Today : Destination
-    data object Settings : Destination
-    data object About : Destination
-    data class History(val metric: HealthMetric) : Destination
-}
-
 @Composable
 private fun HealthApp(
-    today: HealthSnapshot?,
+    snapshot: HealthSnapshot?,
     summary: ImportSummary?,
     importing: Boolean,
     onConnect: (Set<String>) -> Unit,
 ) {
-    var destination by rememberSaveable { mutableStateOf<Destination>(Destination.Today) }
+    val home = Destination.Home(HealthTab.TODAY)
+    var destination by rememberSaveable { mutableStateOf<Destination>(home) }
     val screenState = rememberSaveableStateHolder()
-    val goBack = {
-        destination = if (destination == Destination.About) Destination.Settings else Destination.Today
-    }
-    BackHandler(enabled = destination != Destination.Today, onBack = goBack)
+    val goBack = { destination = destination.back() }
+    BackHandler(enabled = destination != home, onBack = goBack)
 
-    AppSurface {
+    val bottomBar = destination.activeTab?.let { tab ->
+        @Composable { HealthNavigationBar(tab) { destination = Destination.Home(it) } }
+    }
+    AppSurface(bottomBar) {
         when (val screen = destination) {
-            Destination.Today -> screenState.SaveableStateProvider("today") {
-                TodayScreen(
-                    today,
-                    summary,
-                    importing,
-                    TodayActions(
-                        onConnect,
-                        openSettings = { destination = Destination.Settings },
-                        openHistory = { destination = Destination.History(it) },
-                    ),
-                )
+            is Destination.Home -> screenState.SaveableStateProvider(screen.tab) {
+                val onHistory: (HealthMetric) -> Unit = { destination = Destination.History(it, screen.tab) }
+                when (screen.tab) {
+                    HealthTab.TODAY -> TodayScreen(
+                        snapshot,
+                        summary,
+                        importing,
+                        TodayActions(onConnect, { destination = Destination.Settings }, onHistory),
+                    )
+
+                    HealthTab.BROWSE -> BrowseScreen(onHistory)
+                }
             }
+
+            is Destination.History -> HistoryScreen(screen.metric, snapshot, summary, goBack)
 
             Destination.Settings -> SettingsScreen(goBack) { destination = Destination.About }
 
             Destination.About -> AboutScreen(goBack)
-
-            is Destination.History -> HistoryScreen(screen.metric, today, goBack)
         }
     }
 }
